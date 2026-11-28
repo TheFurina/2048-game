@@ -22,6 +22,16 @@ window.__modulesManifest = {
             moduleApiVersion: 2
         },
         {
+            name: 'storageSchema',
+            src: 'storage-schema.js',
+            required: true,
+            kind: 'builtin',
+            export: 'StorageSchema',
+            check: 'StorageSchema',
+            domMode: 'none',
+            moduleApiVersion: 2
+        },
+        {
             name: 'customSelect',
             src: 'custom-select.js',
             required: false,
@@ -32,6 +42,39 @@ window.__modulesManifest = {
             init: 'initCustomSelects',
             dependsOn: ['i18n'],
             styles: [{ name: 'customSelectCss', href: '../css/modules/custom-select.css', versionVar: '--module-css-custom-select-version', required: false }],
+            moduleApiVersion: 2
+        },
+        {
+            name: 'pluginManager',
+            src: 'plugin-manager.js',
+            required: false,
+            kind: 'builtin',
+            export: 'PluginManager',
+            check: 'PluginManager',
+            domMode: 'none',
+            dependsOn: ['i18n'],
+            moduleApiVersion: 2
+        },
+        {
+            name: 'settingsDividers',
+            src: 'settings-dividers.js',
+            required: false,
+            kind: 'builtin',
+            export: 'settingsDividers',
+            check: 'settingsDividers',
+            domMode: 'none',
+            init: 'init',
+            moduleApiVersion: 2
+        },
+        {
+            name: 'modalLayout',
+            src: 'modal-layout.js',
+            required: false,
+            kind: 'builtin',
+            export: 'ModalLayout',
+            check: 'ModalLayout',
+            domMode: 'none',
+            init: 'init',
             moduleApiVersion: 2
         },
         {
@@ -48,7 +91,7 @@ window.__modulesManifest = {
             domMode: 'unified',
             domMounts: ['#module-dom-root', '#settings-module-appearance'],
             domIds: ['custom-theme-modal', 'export-theme-modal', 'custom-theme-palette-row', 'custom-theme-button-container'],
-            dependsOn: ['i18n'],
+            dependsOn: ['i18n', 'storageSchema'],
             init: 'setupThemeCustomizer',
             styles: [{ name: 'customThemeCss', href: '../css/modules/custom-theme.css', versionVar: '--module-css-custom-theme-version', required: false }],
             moduleApiVersion: 2
@@ -82,8 +125,9 @@ window.__modulesManifest = {
             check: 'aiRequest',
             domMode: 'unified',
             domMounts: ['#module-dom-root', '#settings-module-ai'],
+            settingsSection: { id: 'ai', titleKey: 'aiAssist', icon: 'fa-solid fa-brain', order: 20 },
             domIds: ['ai-settings-modal', 'ai-settings-button'],
-            dependsOn: ['i18n'],
+            dependsOn: ['i18n', 'storageSchema'],
             init: 'setupSettings',
             styles: [],
             moduleApiVersion: 2
@@ -92,11 +136,6 @@ window.__modulesManifest = {
             name: 'aiAnalysis',
             src: 'ai-analysis.js',
             required: false,
-            deferred: true,
-            loadOn: [
-                { anchor: 'settings', event: 'click' },
-                { anchor: 'ai-analysis', event: 'click' }
-            ],
             kind: 'builtin',
             export: 'aiAnalysis',
             check: 'aiAnalysis',
@@ -143,6 +182,7 @@ window.__modulesManifest = {
             check: 'dataTransfer',
             domMode: 'unified',
             domMounts: ['#module-dom-root', '#settings-module-data'],
+            settingsSection: { id: 'data', titleKey: 'dataAndSync', icon: 'fa-solid fa-database', order: 30 },
             domIds: ['data-transfer-modal', 'data-transfer-button'],
             dependsOn: ['i18n'],
             init: 'init',
@@ -178,8 +218,9 @@ window.__modulesManifest = {
             check: 'keybindings',
             domMode: 'unified',
             domMounts: ['#module-dom-root', '#settings-module-operations'],
+            settingsSection: { id: 'operations', titleKey: 'controlsAndShortcuts', icon: 'fa-solid fa-keyboard', order: 40 },
             domIds: ['keybindings-modal', 'keybindings-button'],
-            dependsOn: ['i18n'],
+            dependsOn: ['i18n', 'storageSchema'],
             styles: [],
             moduleApiVersion: 2
         },
@@ -205,6 +246,7 @@ window.__modulesManifest = {
             check: 'soundEffects',
             domMode: 'self',
             domCheck: 'isDomReady',
+            settingsSection: { id: 'sound', titleKey: 'sound', icon: 'fa-solid fa-volume-high', order: 15 },
             dependsOn: ['i18n'],
             init: 'init',
             moduleApiVersion: 2
@@ -216,10 +258,46 @@ window.__modulesManifest = {
             kind: 'builtin',
             export: 'tileFont',
             check: 'tileFont',
-            domMode: 'self',
-            domCheck: 'isDomReady',
+            domMode: 'unified',
+            domMounts: ['#settings-module-appearance'],
+            domIds: ['tile-font-select', 'tile-font-status'],
             dependsOn: ['i18n'],
             init: 'init',
+            moduleApiVersion: 2
+        },
+        {
+            name: 'pluginPanel',
+            src: 'plugin-panel.js',
+            required: false,
+            deferred: true,
+            loadOn: [
+                { anchor: 'settings', event: 'click' }
+            ],
+            kind: 'builtin',
+            export: 'pluginPanel',
+            check: 'pluginPanel',
+            domMode: 'unified',
+            domMounts: ['#settings-module-plugins', '#module-dom-root'],
+            settingsSection: { id: 'plugins', titleKey: 'pluginManagerSection', icon: 'fa-solid fa-puzzle-piece', order: 100 },
+            domIds: ['plugin-manager-button', 'plugin-panel-list', 'plugin-manager-modal'],
+            dependsOn: ['i18n', 'pluginManager'],
+            init: 'init',
+            styles: [],
+            moduleApiVersion: 2
+        },
+        {
+            name: 'pluginInstaller',
+            src: 'plugin-installer.js',
+            required: false,
+            kind: 'builtin',
+            export: 'PluginInstaller',
+            check: 'PluginInstaller',
+            domMode: 'none',
+            domMounts: [],
+            domIds: [],
+            dependsOn: ['i18n'],
+            init: 'init',
+            styles: [],
             moduleApiVersion: 2
         },
         {
@@ -229,7 +307,9 @@ window.__modulesManifest = {
             kind: 'builtin',
             export: 'shareVictory',
             check: 'shareVictory',
-            domMode: 'none',
+            domMode: 'unified',
+            domMounts: ['#game-message-actions'],
+            domIds: ['game-message-share-button'],
             dependsOn: ['i18n'],
             init: 'init',
             moduleApiVersion: 2

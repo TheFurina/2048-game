@@ -1,4 +1,4 @@
-const customSelectVersion = '1.6';
+const customSelectVersion = '1.7';
 window.customSelectVersion = customSelectVersion;
 window.customSelectModuleLoaded = true;
 function collapseSelectItems(items) {
@@ -78,7 +78,7 @@ function clearSelectKeyboardActive(selectItems) {
 function prepareSelectKeyboard(customSelect) {
     const selectSelected = customSelect.querySelector('.select-selected');
     const selectItems = customSelect.querySelector('.select-items');
-    const selectOptions = Array.prototype.slice.call(customSelect.querySelectorAll('.select-item'));
+    let selectOptions = Array.prototype.slice.call(customSelect.querySelectorAll('.select-item'));
     if (!selectSelected || !selectItems || !selectOptions.length) return;
     if (selectSelected.dataset.selectKeyboard === 'true') return;
     selectSelected.dataset.selectKeyboard = 'true';
@@ -128,6 +128,8 @@ function prepareSelectKeyboard(customSelect) {
         const key = event.key;
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' ', 'Escape', 'Tab'].indexOf(key) === -1) return;
+        selectOptions = Array.prototype.slice.call(customSelect.querySelectorAll('.select-item'));
+        if (!selectOptions.length) return;
         if (key === 'Tab') {
             reset();
             return;
@@ -175,105 +177,148 @@ function observeDynamicSelects() {
     });
     selectKeyboardObserver.observe(document.body, { childList: true, subtree: true });
 }
+function resolveNativeSelect(customSelect) {
+    const parent = customSelect.parentElement;
+    if (!parent) return null;
+    const themeToggle = parent.querySelector('#theme-toggle');
+    if (themeToggle) return themeToggle;
+    const languageSelect = parent.querySelector('#language-select');
+    if (languageSelect) return languageSelect;
+    return customSelect.querySelector('select') || parent.querySelector('select');
+}
+function isCustomSelectUsable(customSelect) {
+    if (!customSelect || customSelect.dataset.nativeFallback === 'true') return false;
+    const selectSelected = customSelect.querySelector('.select-selected');
+    const selectItems = customSelect.querySelector('.select-items');
+    if (!selectSelected || !selectItems) return false;
+    return !!selectItems.querySelector('.select-item');
+}
+function useNativeSelect(customSelect) {
+    if (!customSelect) return false;
+    const nativeSelect = resolveNativeSelect(customSelect);
+    if (!nativeSelect) return false;
+    customSelect.dataset.nativeFallback = 'true';
+    customSelect.style.display = 'none';
+    nativeSelect.style.display = '';
+    return true;
+}
+function fallbackUnusableSelects(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const targets = [];
+    if (scope.classList && scope.classList.contains('custom-select')) targets.push(scope);
+    if (scope.querySelectorAll) scope.querySelectorAll('.custom-select').forEach(function (element) {
+        targets.push(element);
+    });
+    targets.forEach(function (customSelect) {
+        if (!isCustomSelectUsable(customSelect)) useNativeSelect(customSelect);
+    });
+}
+function bindSelectOption(option, nativeSelect, selectedValue, selectItems) {
+    if (option.dataset.customSelectOptionBound === 'true') return;
+    option.dataset.customSelectOptionBound = 'true';
+    option.addEventListener('click', function() {
+        const value = this.getAttribute('data-value');
+        const iconEl = this.querySelector('i');
+        const emojiEl = this.querySelector('.emoji-icon');
+        const iconHTML = iconEl ? iconEl.outerHTML : '';
+        const emojiHTML = emojiEl ? emojiEl.outerHTML : '';
+        const text = this.cloneNode(true);
+        const iconInClone = text.querySelector('i');
+        const emojiInClone = text.querySelector('.emoji-icon');
+        if (iconInClone) iconInClone.remove();
+        if (emojiInClone) emojiInClone.remove();
+        const textContent = text.textContent.trim();
+        if (selectedValue) {
+            const selectedIcon = selectedValue.querySelector('i') || selectedValue.querySelector('.emoji-icon');
+            if (selectedIcon) selectedIcon.remove();
+            if (iconHTML) {
+                selectedValue.innerHTML = iconHTML + ' ' + textContent;
+            } else if (emojiHTML) {
+                selectedValue.innerHTML = emojiHTML + ' ' + textContent;
+            } else {
+                selectedValue.textContent = textContent;
+            }
+        }
+        if (nativeSelect) {
+            nativeSelect.value = value;
+            nativeSelect.dispatchEvent(new Event('change'));
+        }
+        selectItems.querySelectorAll('.select-item').forEach(opt => opt.classList.remove('selected'));
+        this.classList.add('selected');
+        selectItems.classList.add('hidden');
+    });
+}
+function refreshCustomSelect(customSelect) {
+    if (!customSelect) return;
+    if (!isCustomSelectUsable(customSelect)) {
+        useNativeSelect(customSelect);
+        return;
+    }
+    const selectedValue = customSelect.querySelector('.select-selected span');
+    const selectItems = customSelect.querySelector('.select-items');
+    if (!selectItems) return;
+    const nativeSelect = resolveNativeSelect(customSelect);
+    const selectOptions = selectItems.querySelectorAll('.select-item');
+    if (selectedValue && nativeSelect) {
+        const currentValue = nativeSelect.value;
+        selectOptions.forEach(option => {
+            if (option.getAttribute('data-value') === currentValue) {
+                selectedValue.innerHTML = option.innerHTML;
+            }
+        });
+    }
+    selectOptions.forEach(option => {
+        bindSelectOption(option, nativeSelect, selectedValue, selectItems);
+        if (nativeSelect && option.getAttribute('data-value') === nativeSelect.value) {
+            option.classList.add('selected');
+        } else {
+            option.classList.remove('selected');
+        }
+    });
+}
 function initCustomSelects() {
     const customSelects = document.querySelectorAll('.custom-select');
     customSelects.forEach(customSelect => {
-        prepareSelectKeyboard(customSelect);
-        if (customSelect.dataset.i18nSelect || customSelect.dataset.customSelectBound) return;
-        customSelect.dataset.customSelectBound = 'true';
-        const selectedValue = customSelect.querySelector('.select-selected span');
-        const selectItems = customSelect.querySelector('.select-items');
-        const selectOptions = customSelect.querySelectorAll('.select-item');
-        let nativeSelect;
-        if (customSelect.parentElement.querySelector('#theme-toggle')) {
-            nativeSelect = customSelect.parentElement.querySelector('#theme-toggle');
-            const savedTheme = localStorage.getItem('2048-setting-theme') || 'auto';
-            nativeSelect.value = savedTheme;
-        } else if (customSelect.parentElement.querySelector('#language-select')) {
-            nativeSelect = customSelect.parentElement.querySelector('#language-select');
-        } else {
-            nativeSelect = customSelect.querySelector('select') || customSelect.parentElement.querySelector('select');
-            if (nativeSelect && nativeSelect.id === 'custom-theme-palette-select') {
-                nativeSelect.value = localStorage.getItem('2048-setting-custom-theme-palette') || 'auto';
-            }
+        if (!isCustomSelectUsable(customSelect)) {
+            useNativeSelect(customSelect);
+            return;
         }
-        if (selectedValue && nativeSelect) {
-            const currentValue = nativeSelect.value;
-            selectOptions.forEach(option => {
-                if (option.getAttribute('data-value') === currentValue) {
-                    selectedValue.innerHTML = option.innerHTML;
+        try {
+            prepareSelectKeyboard(customSelect);
+            if (customSelect.dataset.i18nSelect || customSelect.dataset.customSelectBound) return;
+            customSelect.dataset.customSelectBound = 'true';
+            const selectItems = customSelect.querySelector('.select-items');
+            const nativeSelect = resolveNativeSelect(customSelect);
+            if (nativeSelect && nativeSelect.id === 'theme-toggle') {
+                nativeSelect.value = localStorage.getItem('2048-setting-theme') || 'auto';
+            }
+            refreshCustomSelect(customSelect);
+            selectItems.classList.add('hidden');
+            selectItems.style.maxHeight = null;
+            selectItems.style.opacity = '0';
+            customSelect.addEventListener('click', function(e) {
+                const selectSelected = this.querySelector('.select-selected');
+                if (selectItems.style.maxHeight) {
+                    collapseSelectItems(selectItems);
+                } else {
+                    closeAllSelectItems(selectItems);
+                    expandSelectItems(selectItems, selectSelected);
                 }
             });
-        }
-        selectOptions.forEach(option => {
-            if (nativeSelect && option.getAttribute('data-value') === nativeSelect.value) {
-                option.classList.add('selected');
-            } else {
-                option.classList.remove('selected');
-            }
-        });
-        selectItems.classList.add('hidden');
-        selectItems.style.maxHeight = null;
-        selectItems.style.opacity = '0';
-        customSelect.addEventListener('click', function(e) {
-            const selectSelected = this.querySelector('.select-selected');
-            if (selectItems.style.maxHeight) {
-                collapseSelectItems(selectItems);
-            } else {
-                closeAllSelectItems(selectItems);
-                expandSelectItems(selectItems, selectSelected);
-            }
-        });
-        selectOptions.forEach(option => {
-            option.addEventListener('click', function() {
-                const value = this.getAttribute('data-value');
-                const iconEl = this.querySelector('i');
-                const emojiEl = this.querySelector('.emoji-icon');
-                const iconHTML = iconEl ? iconEl.outerHTML : '';
-                const emojiHTML = emojiEl ? emojiEl.outerHTML : '';
-                const text = this.cloneNode(true);
-                const iconInClone = text.querySelector('i');
-                const emojiInClone = text.querySelector('.emoji-icon');
-                if (iconInClone) iconInClone.remove();
-                if (emojiInClone) emojiInClone.remove();
-                const textContent = text.textContent.trim();
-                if (selectedValue) {
-                    const selectedIcon = selectedValue.querySelector('i') || selectedValue.querySelector('.emoji-icon');
-                    if (selectedIcon) {
-                        selectedIcon.remove();
-                    }
-                    if (iconHTML) {
-                        selectedValue.innerHTML = iconHTML + ' ' + textContent;
-                    } else if (emojiHTML) {
-                        selectedValue.innerHTML = emojiHTML + ' ' + textContent;
-                    } else {
-                        selectedValue.textContent = textContent;
-                    }
-                }
-                if (nativeSelect) {
-                    nativeSelect.value = value;
-                    nativeSelect.dispatchEvent(new Event('change'));
-                }
-                selectOptions.forEach(opt => opt.classList.remove('selected'));
-                this.classList.add('selected');
-                selectItems.classList.add('hidden');
-            });
-        });
-        if (nativeSelect) {
-            nativeSelect.addEventListener('change', function() {
-                const currentValue = this.value;
-                selectOptions.forEach(option => {
-                    if (option.getAttribute('data-value') === currentValue) {
-                        selectedValue.innerHTML = option.innerHTML;
-                    }
+            if (nativeSelect) {
+                nativeSelect.addEventListener('change', function() {
+                    refreshCustomSelect(customSelect);
                 });
-            });
+            }
+        } catch (error) {
+            useNativeSelect(customSelect);
         }
     });
     document.addEventListener('click', function() {
         document.querySelectorAll('.select-items').forEach(collapseSelectItems);
     });
     observeDynamicSelects();
+    window.customSelectReady = true;
 }
 document.addEventListener('click', function (event) {
     const target = event.target;
@@ -285,6 +330,8 @@ document.addEventListener('click', function (event) {
 window.customSelect = {
     version: customSelectVersion,
     init: initCustomSelects,
+    refresh: refreshCustomSelect,
+    fallbackToNative: fallbackUnusableSelects,
     domMode: 'none',
     isDomReady: function () { return true; },
     closeAll: closeAllSelectItems,

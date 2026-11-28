@@ -1,5 +1,13 @@
-const shareVictoryVersion = '1.0-fix.1';
+const shareVictoryVersion = '1.1';
 window.shareVictoryVersion = shareVictoryVersion;
+const shareVictoryDomTemplates = {
+    '#game-message-actions': `
+        <div class="text-center">
+            <button id="game-message-share-button" class="hidden text-primary hover:text-primary/80 focus:outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-share-nodes mr-1"></i><span data-i18n="shareVictory"></span>
+            </button>
+        </div>`
+};
 (function () {
     'use strict';
     const tileColorCache = {};
@@ -184,12 +192,18 @@ window.shareVictoryVersion = shareVictoryVersion;
         if (!button) return;
         button.addEventListener('click', share);
         bound = true;
+        if (window.ModuleHooks) {
+            window.ModuleHooks.on('game:message', function (payload) {
+                setVisible(!!(payload && payload.shareVisible));
+            }, { replay: true });
+        }
     }
     window.shareVictory = {
         version: shareVictoryVersion,
         init: init,
         setVisible: setVisible,
-        share: share
+        share: share,
+        domTemplates: shareVictoryDomTemplates
     };
     window.shareVictoryModuleLoaded = true;
 })();

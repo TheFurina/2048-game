@@ -1,6 +1,6 @@
-const aiAnalysisVersion = '2.12';
+const aiAnalysisVersion = '2.13';
 window.aiAnalysisVersion = aiAnalysisVersion;
-const aiAnalysisDomTemplates = {"#module-dom-root": "        <div id=\"ai-analysis-modal\" class=\"ai-analysis-modal ai-modal-closed\" role=\"dialog\" aria-labelledby=\"ai-analysis-modal-title\" aria-modal=\"true\">\n            <div class=\"ai-analysis-content max-h-[90vh] overflow-y-auto transition-all duration-300 ease-in-out\">\n                <div id=\"ai-analysis-modal-title\" class=\"ai-analysis-title flex flex-wrap items-center justify-between gap-2 pr-8\">\n                    <span data-i18n=\"aiGameAnalysis\"></span>\n                    <div class=\"ml-auto flex items-center gap-1\">\n                        <div id=\"analysis-switch-container\" class=\"flex bg-gray-200 dark:bg-gray-700 rounded-md p-0.5 relative cursor-grab active:cursor-grabbing\">\n                            <div id=\"analysis-slider\" class=\"absolute top-0.5 left-0.5 bottom-0.5 w-[calc(50%-2px)] bg-white dark:bg-gray-600 rounded transition-all duration-300 ease-out z-0 pointer-events-none\"></div>\n                            <button id=\"analysis-mode-algorithm\" class=\"px-3 py-1 text-xs font-medium text-gray-800 dark:text-gray-200 rounded transition-colors relative z-10 bg-transparent\" data-i18n=\"aiAlgorithmAnalysis\"></button>\n                            <button id=\"analysis-mode-ai\" class=\"px-3 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded transition-colors relative z-10 bg-transparent\" data-i18n=\"aiAiAnalysis\"></button>\n                        </div>\n                    </div>\n                </div>\n                <button id=\"close-ai-modal\" class=\"text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white\" title=\"关闭AI分析\">\n                    <i class=\"fa-solid fa-times\"></i>\n                </button>\n                <div class=\"analysis-item\">\n                    <div class=\"flex flex-wrap items-center justify-between gap-2\">\n                        <div class=\"analysis-label flex items-center\">\n                            <span data-i18n=\"currentBestMove\"></span>\n                            <button id=\"toggle-best-move\" class=\"text-secondary/60 hover:text-secondary focus:outline-none text-sm ml-2 dark:text-dark-muted dark:hover:text-white\" title=\"隐藏/显示最佳移动方向\">\n                                <i class=\"fa-solid fa-eye\"></i>\n                            </button>\n                        </div>\n                        <button id=\"ai-regenerate-button\" class=\"ml-auto hidden bg-primary dark:bg-dark-primary hover:bg-primary/90 text-white px-2.5 py-1 rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center gap-1 text-xs font-medium -mt-1\">\n                            <i class=\"fa-solid fa-rotate-right\"></i>\n                            <span data-i18n=\"regenerate\"></span>\n                        </button>\n                    </div>\n                    <div id=\"best-move-direction\" class=\"analysis-value best-move w-full\">\n                        <span class=\"best-move-text\">--</span>\n                    </div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"flex flex-wrap items-center justify-between gap-2\">\n                        <div class=\"analysis-label\" data-i18n=\"autoPlayTitle\"></div>\n                        <div class=\"ml-auto flex items-center gap-2\">\n                            <button id=\"auto-play-stop-button\" class=\"hidden bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-xs font-medium px-2.5 py-1 rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50\" title=\"停止自动操作\">\n                                <i class=\"fa-solid fa-stop\"></i>\n                            </button>\n                            <button id=\"auto-play-toggle-button\" class=\"bg-primary dark:bg-dark-primary hover:bg-primary/90 text-white px-2.5 py-1 rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center gap-1 text-xs font-medium\">\n                                <i class=\"fa-solid fa-play\"></i>\n                                <span data-i18n=\"autoPlayStart\"></span>\n                            </button>\n                        </div>\n                    </div>\n                    <div id=\"auto-play-status\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"mergeOpportunitiesLabel\"></div>\n                    <div id=\"merge-opportunities\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"gameStateAssessment\"></div>\n                    <div id=\"game-state-assessment\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"scorePotentialLabel\"></div>\n                    <div id=\"score-potential\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"aiSuggestionLabel\"></div>\n                    <div id=\"ai-suggestion\" class=\"analysis-value min-h-[60px]\">--</div>\n                </div>\n                <div id=\"ai-analysis-api-settings-entry\" class=\"hidden mt-2 text-right\">\n                    <button id=\"ai-analysis-api-settings-button\" class=\"inline-flex items-center gap-1 text-primary hover:text-primary/80 text-sm transition-colors duration-200 focus:outline-none\">\n                        <i class=\"fa-solid fa-gear\"></i><span data-i18n=\"aiApiSettingsItem\"></span>\n                    </button>\n                </div>\n            </div>"};
+const aiAnalysisDomTemplates = {"#module-dom-root": "        <div id=\"ai-analysis-modal\" data-modal-layout=\"scroll\" class=\"ai-analysis-modal ai-modal-closed hidden\" role=\"dialog\" aria-labelledby=\"ai-analysis-modal-title\" aria-modal=\"true\">\n            <div class=\"ai-analysis-content max-h-[90vh] overflow-y-auto transition-all duration-300 ease-in-out\">\n                <div id=\"ai-analysis-modal-title\" class=\"ai-analysis-title flex flex-wrap items-center justify-between gap-2 pr-8\">\n                    <span data-i18n=\"aiGameAnalysis\"></span>\n                    <div class=\"ml-auto flex items-center gap-1\">\n                        <div id=\"analysis-switch-container\" class=\"flex bg-gray-200 dark:bg-gray-700 rounded-md p-0.5 relative cursor-grab active:cursor-grabbing\">\n                            <div id=\"analysis-slider\" class=\"absolute top-0.5 left-0.5 bottom-0.5 w-[calc(50%-2px)] bg-white dark:bg-gray-600 rounded transition-all duration-300 ease-out z-0 pointer-events-none\"></div>\n                            <button id=\"analysis-mode-algorithm\" class=\"px-3 py-1 text-xs font-medium text-gray-800 dark:text-gray-200 rounded transition-colors relative z-10 bg-transparent\" data-i18n=\"aiAlgorithmAnalysis\"></button>\n                            <button id=\"analysis-mode-ai\" class=\"px-3 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded transition-colors relative z-10 bg-transparent\" data-i18n=\"aiAiAnalysis\"></button>\n                        </div>\n                    </div>\n                </div>\n                <button id=\"close-ai-modal\" class=\"text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white\" title=\"关闭AI分析\">\n                    <i class=\"fa-solid fa-times\"></i>\n                </button>\n                <div class=\"analysis-item\">\n                    <div class=\"flex flex-wrap items-center justify-between gap-2\">\n                        <div class=\"analysis-label flex items-center\">\n                            <span data-i18n=\"currentBestMove\"></span>\n                            <button id=\"toggle-best-move\" class=\"text-secondary/60 hover:text-secondary focus:outline-none text-sm ml-2 dark:text-dark-muted dark:hover:text-white\" title=\"隐藏/显示最佳移动方向\">\n                                <i class=\"fa-solid fa-eye\"></i>\n                            </button>\n                        </div>\n                        <button id=\"ai-regenerate-button\" class=\"ml-auto hidden bg-primary dark:bg-dark-primary hover:bg-primary/90 text-white px-2.5 py-1 rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center gap-1 text-xs font-medium -mt-1\">\n                            <i class=\"fa-solid fa-rotate-right\"></i>\n                            <span data-i18n=\"regenerate\"></span>\n                        </button>\n                    </div>\n                    <div id=\"best-move-direction\" class=\"analysis-value best-move w-full\">\n                        <span class=\"best-move-text\">--</span>\n                    </div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"flex flex-wrap items-center justify-between gap-2\">\n                        <div class=\"analysis-label\" data-i18n=\"autoPlayTitle\"></div>\n                        <div class=\"ml-auto flex items-center gap-2\">\n                            <button id=\"auto-play-stop-button\" class=\"hidden bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-xs font-medium px-2.5 py-1 rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50\" title=\"停止自动操作\">\n                                <i class=\"fa-solid fa-stop\"></i>\n                            </button>\n                            <button id=\"auto-play-toggle-button\" class=\"bg-primary dark:bg-dark-primary hover:bg-primary/90 text-white px-2.5 py-1 rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center gap-1 text-xs font-medium\">\n                                <i class=\"fa-solid fa-play\"></i>\n                                <span data-i18n=\"autoPlayStart\"></span>\n                            </button>\n                        </div>\n                    </div>\n                    <div id=\"auto-play-status\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"mergeOpportunitiesLabel\"></div>\n                    <div id=\"merge-opportunities\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"gameStateAssessment\"></div>\n                    <div id=\"game-state-assessment\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"scorePotentialLabel\"></div>\n                    <div id=\"score-potential\" class=\"analysis-value\">--</div>\n                </div>\n                <div class=\"analysis-item\">\n                    <div class=\"analysis-label\" data-i18n=\"aiSuggestionLabel\"></div>\n                    <div id=\"ai-suggestion\" class=\"analysis-value min-h-[60px]\">--</div>\n                </div>\n                <div id=\"ai-analysis-api-settings-entry\" class=\"hidden mt-2 text-right\">\n                    <button id=\"ai-analysis-api-settings-button\" class=\"inline-flex items-center gap-1 text-primary hover:text-primary/80 text-sm transition-colors duration-200 focus:outline-none\">\n                        <i class=\"fa-solid fa-gear\"></i><span data-i18n=\"aiApiSettingsItem\"></span>\n                    </button>\n                </div>\n            </div>"};
 if (window.i18n && typeof window.i18n.registerModule === 'function') {
     window.i18n.registerModule('ai');
 }
@@ -60,8 +60,35 @@ function buildAiConfigPromptMessage() {
     const prompt = i18n.t('aiApiConfigIncomplete');
     return errors ? prompt + '：' + errors : prompt;
 }
+function ensureAiAnalysisButton() {
+    let button = document.getElementById('ai-analysis-button');
+    if (button) return button;
+    const modeDescription = document.getElementById('mode-description');
+    const headerRow = modeDescription ? modeDescription.closest('.flex.justify-between') : null;
+    if (!headerRow) return null;
+    button = document.createElement('button');
+    button.id = 'ai-analysis-button';
+    button.setAttribute('data-module-lazy-anchor', 'ai-analysis');
+    button.className = 'bg-primary dark:bg-dark-primary hover:bg-primary/90 text-white w-12 h-12 round-action-button rounded-full shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center justify-center';
+    button.innerHTML = '<i class="fa-solid fa-brain dark:text-[#282828]"></i>';
+    headerRow.appendChild(button);
+    return button;
+}
+function openAiAnalysisModalRoot(modal) {
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    void modal.offsetWidth;
+    modal.classList.remove('ai-modal-closed');
+}
+function closeAiAnalysisModalRoot(modal) {
+    if (!modal) return;
+    modal.classList.add('ai-modal-closed');
+    window.setTimeout(function () {
+        if (modal.classList.contains('ai-modal-closed')) modal.classList.add('hidden');
+    }, 300);
+}
 function setupAiAnalysis() {
-    const aiAnalysisButton = document.getElementById('ai-analysis-button');
+    const aiAnalysisButton = ensureAiAnalysisButton();
     if (!aiAnalysisButton) return;
     aiAnalysisButton.addEventListener('click', analyzeGameState);
     const algorithmBtn = document.getElementById('analysis-mode-algorithm');
@@ -308,7 +335,7 @@ function setupAiAnalysis() {
     const closeAiModalButton = document.getElementById('close-ai-modal');
     if (closeAiModalButton) {
         closeAiModalButton.addEventListener('click', function() {
-            document.getElementById('ai-analysis-modal').classList.add('ai-modal-closed');
+            closeAiAnalysisModalRoot(document.getElementById('ai-analysis-modal'));
             if (typeof removeOpenModal === 'function') removeOpenModal('ai-analysis-modal');
         });
     }
@@ -325,7 +352,7 @@ function setupAiAnalysis() {
             const fromBackdrop = e.target === aiAnalysisModal && backdropPressed;
             backdropPressed = false;
             if (fromBackdrop) {
-                aiAnalysisModal.classList.add('ai-modal-closed');
+                closeAiAnalysisModalRoot(aiAnalysisModal);
                 if (typeof removeOpenModal === 'function') removeOpenModal('ai-analysis-modal');
             }
         });
@@ -976,7 +1003,7 @@ async function analyzeGameState() {
         overlay.classList.add('hidden');
     }
     showAnalysisLoading();
-    modal.classList.remove('ai-modal-closed');
+    openAiAnalysisModalRoot(modal);
     if (typeof addOpenModal === 'function') addOpenModal('ai-analysis-modal');
     setTimeout(() => {
         initAnalysisModeState();
@@ -1151,7 +1178,7 @@ if (typeof window !== 'undefined') {
                 return !modal.classList.contains('ai-modal-closed');
             },
             close: function (modal) {
-                modal.classList.add('ai-modal-closed');
+                closeAiAnalysisModalRoot(modal);
             },
             lockScroll: false,
             blocksMove: true

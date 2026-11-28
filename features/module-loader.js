@@ -1,4 +1,4 @@
-const moduleLoaderVersion = '4.2';
+const moduleLoaderVersion = '4.3';
 window.moduleLoaderVersion = moduleLoaderVersion;
 (function () {
     'use strict';
@@ -12,6 +12,8 @@ window.moduleLoaderVersion = moduleLoaderVersion;
     const styleFailures = {};
     const domRegistry = {};
     const lazyListeners = [];
+    const runtimePlugins = [];
+    const DISABLED_PLUGINS_KEY = '2048-disabled-plugins';
     let currentLoading = null;
     let lastResult = null;
     let loadAllSettled = false;
@@ -22,6 +24,43 @@ window.moduleLoaderVersion = moduleLoaderVersion;
     function setCurrent(name) {
         currentLoading = name;
         try { window.__moduleLoaderCurrent = name; } catch (e) {}
+    }
+    function readDisabledPlugins() {
+        try {
+            const raw = localStorage.getItem(DISABLED_PLUGINS_KEY);
+            const list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list.filter(function (name) { return typeof name === 'string' && name; }) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    const disabledPlugins = new Set(readDisabledPlugins());
+    function persistDisabledPlugins() {
+        try {
+            localStorage.setItem(DISABLED_PLUGINS_KEY, JSON.stringify(Array.from(disabledPlugins)));
+        } catch (e) {}
+    }
+    function isEntryDisabled(entry) {
+        return !!(entry && entry.kind === 'third-party' && disabledPlugins.has(entry.name));
+    }
+    function setPluginDisabled(name, disabled) {
+        const entry = findManifestEntry(name);
+        if (!entry) return false;
+        if (entry.kind !== 'third-party') {
+            console.warn('[ModuleLoader] Built-in modules cannot be disabled: ' + name);
+            return false;
+        }
+        if (disabled) disabledPlugins.add(name);
+        else disabledPlugins.delete(name);
+        persistDisabledPlugins();
+        return true;
+    }
+    function isPluginDisabled(name) {
+        const entry = findManifestEntry(name);
+        return !!(entry && entry.kind === 'third-party' && disabledPlugins.has(name));
+    }
+    function getDisabledPlugins() {
+        return Array.from(disabledPlugins);
     }
     function parseVersion(value) {
         return String(value || '0').split('.').map(function (part) {
@@ -83,6 +122,33 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         const fatalModules = issues.some(function (i) { return i.level === 'error' && i.scope === 'module'; });
         return { ok: !fatalModules && !fatal, fatal: fatal, issues: issues, formatVersion: formatVersion };
     }
+    function normalizeI18n(value) {
+        if (!value) return [];
+        if (typeof value === 'string') return [value];
+        if (!Array.isArray(value)) return [];
+        return value.filter(function (item) {
+            return typeof item === 'string' && item;
+        });
+    }
+    function getPluginBaseUrl(baseUrl) {
+        return String(baseUrl || './features/').replace(/features\/$/, '') + 'plugins/';
+    }
+    function resolveEntryAsset(value, baseUrl, entry) {
+        if (!value) return value;
+        if (/^(https?|blob|data):/i.test(value) || value.charAt(0) === '/' || value.indexOf('../') === 0) return value;
+        if (entry && entry.kind === 'third-party') {
+            return getPluginBaseUrl(baseUrl) + value.replace(/^\.\//, '');
+        }
+        if (value.indexOf('/') !== -1) return value;
+        return baseUrl + value;
+    }
+    function loadPluginManifest(baseUrl) {
+        if (window.__pluginManifest) return Promise.resolve();
+        const src = getPluginBaseUrl(baseUrl) + 'manifest.js';
+        return loadScript(src).catch(function () {
+            return null;
+        });
+    }
     function normalizeEntry(entry) {
         if (typeof entry === 'string') {
             const dot = entry.lastIndexOf('.');
@@ -104,6 +170,8 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 kind: 'builtin',
                 moduleApiVersion: LOADER_API_VERSION,
                 template: null,
+                displayName: null,
+                i18n: [],
                 deferred: false,
                 loadOn: []
             };
@@ -133,6 +201,9 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 kind: entry.kind || 'builtin',
                 moduleApiVersion: entry.moduleApiVersion || LOADER_API_VERSION,
                 template: entry.template || null,
+                displayName: entry.displayName ? String(entry.displayName) : null,
+                settingsSection: entry.settingsSection || null,
+                i18n: normalizeI18n(entry.i18n),
                 deferred: entry.deferred === true,
                 loadOn: Array.isArray(entry.loadOn) ? entry.loadOn.filter(function (trigger) {
                     return trigger && typeof trigger.anchor === 'string' && trigger.anchor && typeof trigger.event === 'string' && trigger.event;
@@ -487,7 +558,8 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         const tasks = entry.styles.map(function (style) {
             const spec = typeof style === 'string' ? { name: entry.name + 'Css', href: style, versionVar: null, required: false } : style;
             if (!spec || !spec.href) return Promise.resolve();
-            const url = /^https?:\/\//i.test(spec.href) || spec.href.indexOf('/') === 0 ? spec.href : baseUrl + spec.href;
+            const styleBaseUrl = entry.kind === 'third-party' ? getPluginBaseUrl(baseUrl) : baseUrl;
+            const url = new URL(spec.href, new URL(styleBaseUrl, document.baseURI)).href;
             return loadStyleLink(url, spec.name || entry.name).then(function () {
                 const version = readStyleVersion(spec.versionVar);
                 if (version && spec.name) {
@@ -786,10 +858,18 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                     recordFailure(entry, 'manifest_error', new Error('Invalid module kind: ' + entry.kind));
                     return;
                 }
-                const src = entry.src.indexOf('/') !== -1 || entry.src.indexOf('http') === 0
-                    ? entry.src
-                    : baseUrl + entry.src;
-                return loadScript(src).then(function () {
+                const src = resolveEntryAsset(entry.src, baseUrl, entry);
+                const i18nLoad = (entry.i18n || []).reduce(function (promise, i18nFile) {
+                    return promise.then(function () {
+                        const i18nSrc = resolveEntryAsset(i18nFile, baseUrl, entry);
+                        return loadScript(i18nSrc).catch(function (error) {
+                            console.warn('[ModuleLoader] Failed to load i18n file for "' + entry.name + '": ' + i18nSrc, error);
+                        });
+                    });
+                }, Promise.resolve());
+                return i18nLoad.then(function () {
+                    return loadScript(src);
+                }).then(function () {
                     return loadModuleStyles(entry, baseUrl);
                 }).then(function () {
                     if (checkAvailability(entry)) {
@@ -885,6 +965,70 @@ window.moduleLoaderVersion = moduleLoaderVersion;
             applyTranslations();
         });
     }
+    function getManifestEntries() {
+        return (manifestEntries || []).slice();
+    }
+    function normalizePluginEntry(raw) {
+        const entry = normalizeEntry(raw);
+        if (!entry || !entry.name) return null;
+        entry.required = false;
+        entry.kind = 'third-party';
+        return entry;
+    }
+    function registerPlugin(raw) {
+        const entry = normalizePluginEntry(raw);
+        if (!entry) {
+            console.warn('[ModuleLoader] registerPlugin: invalid entry');
+            return null;
+        }
+        if (findManifestEntry(entry.name)) {
+            console.warn('[ModuleLoader] registerPlugin: module already registered: ' + entry.name);
+            return null;
+        }
+        runtimePlugins.push(entry);
+        if (manifestEntries) {
+            manifestEntries.push(entry);
+            try {
+                window.dispatchEvent(new CustomEvent('module:plugin-registered', { detail: { entry: entry } }));
+            } catch (e) {}
+        }
+        if (loadAllSettled && !isEntryDisabled(entry)) {
+            loadOnDemand(entry.name, true).catch(function (error) {
+                console.warn('[ModuleLoader] Runtime plugin failed: ' + entry.name, error);
+            });
+        }
+        return entry;
+    }
+    function registerPlugins(list) {
+        if (!Array.isArray(list)) return [];
+        return list.map(registerPlugin).filter(function (entry) {
+            return !!entry;
+        });
+    }
+    function getRuntimePlugins() {
+        return runtimePlugins.slice();
+    }
+    function injectModuleDom(name) {
+        const entry = findManifestEntry(name);
+        if (!entry) return Promise.reject(new Error('[ModuleLoader] Unknown module: ' + name));
+        return injectDomPhase([entry]).then(function () {
+            const result = domRegistry[name];
+            return !!(result && result.ok);
+        });
+    }
+    function removeModuleDom(name) {
+        const nodes = document.querySelectorAll('[data-module-dom]');
+        let removed = 0;
+        for (let i = 0; i < nodes.length; i++) {
+            if (nodes[i].getAttribute('data-module-dom') === name) {
+                nodes[i].remove();
+                removed++;
+            }
+        }
+        delete domRegistry[name];
+        if (modules[name]) modules[name].domOk = null;
+        return removed;
+    }
     function findManifestEntry(name) {
         if (!manifestEntries) return null;
         for (let i = 0; i < manifestEntries.length; i++) {
@@ -892,11 +1036,14 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         }
         return null;
     }
-    function loadOnDemand(name) {
+    function loadOnDemand(name, force) {
         if (onDemandPromises[name]) return onDemandPromises[name];
         const entry = findManifestEntry(name);
         if (!entry) {
             return Promise.resolve(loaded[name] === true ? window[name] : undefined);
+        }
+        if (!force && isEntryDisabled(entry)) {
+            return Promise.reject(new Error('[ModuleLoader] Module "' + name + '" is disabled'));
         }
         const mod = modules[name];
         if (mod && mod.status === 'success' && loaded[name] === true) {
@@ -935,6 +1082,7 @@ window.moduleLoaderVersion = moduleLoaderVersion;
     function getLoadOnModules(anchor, eventName) {
         const names = [];
         (manifestEntries || []).forEach(function (entry) {
+            if (isEntryDisabled(entry)) return;
             entry.loadOn.forEach(function (trigger) {
                 if (trigger.anchor === anchor && trigger.event === eventName && names.indexOf(entry.name) === -1) {
                     names.push(entry.name);
@@ -973,6 +1121,8 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         const url = manifestUrl || './features/manifest.js';
         const baseUrl = url.slice(0, url.lastIndexOf('/') + 1);
         return loadScript(url).then(function () {
+            return loadPluginManifest(baseUrl);
+        }).then(function () {
             const manifest = window.__modulesManifest;
             manifestValidation = validateManifest(manifest);
             if (manifestValidation.fatal) {
@@ -983,12 +1133,32 @@ window.moduleLoaderVersion = moduleLoaderVersion;
             if (window.debugMode) {
                 console.log('[ModuleLoader] Manifest loaded:', manifest.modules);
             }
-            const entries = manifest.modules
+            const builtinEntries = manifest.modules
                 .map(normalizeEntry)
                 .filter(function (e) { return e && e.name; });
+            const entries = builtinEntries.slice();
+            const exists = function (name) {
+                return entries.some(function (item) { return item.name === name; });
+            };
+            runtimePlugins.forEach(function (entry) {
+                if (exists(entry.name)) return;
+                entries.push(entry);
+            });
+            const external = window.__pluginManifest && Array.isArray(window.__pluginManifest.modules)
+                ? window.__pluginManifest.modules
+                : [];
+            external.map(normalizeEntry).forEach(function (entry) {
+                if (!entry || !entry.name || exists(entry.name)) return;
+                entry.required = false;
+                entry.kind = 'third-party';
+                entries.push(entry);
+            });
             manifestEntries = entries.slice();
             manifestBaseUrl = baseUrl;
-            const activeEntries = entries.filter(function (e) { return !e.deferred; });
+            try {
+                window.dispatchEvent(new CustomEvent('module:manifest-loaded', { detail: { entries: getManifestEntries() } }));
+            } catch (e) {}
+            const activeEntries = entries.filter(function (e) { return !e.deferred && !isEntryDisabled(e); });
             return loadEntries(activeEntries, baseUrl).then(function () {
                 return waitForDomReady();
             }).then(function () {
@@ -1027,6 +1197,14 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         manifestFormatVersion: MANIFEST_FORMAT_VERSION,
         load: loadModule,
         loadOnDemand: loadOnDemand,
+        registerPlugin: registerPlugin,
+        registerPlugins: registerPlugins,
+        getRuntimePlugins: getRuntimePlugins,
+        setPluginDisabled: setPluginDisabled,
+        isPluginDisabled: isPluginDisabled,
+        getDisabledPlugins: getDisabledPlugins,
+        injectDom: injectModuleDom,
+        removeDom: removeModuleDom,
         getLoadOnModules: getLoadOnModules,
         registerFallback: registerFallback,
         isLoaded: isLoaded,
@@ -1047,6 +1225,10 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         getDomInfo: getDomInfo,
         getUnavailableModules: getUnavailableModules,
         getManifestInfo: getManifestInfo,
+        getManifestEntries: getManifestEntries,
+        getPluginBaseUrl: function () {
+            return getPluginBaseUrl(manifestBaseUrl || './features/');
+        },
         get currentLoading() { return currentLoading; }
     };
     window.moduleLoaderModuleLoaded = true;
