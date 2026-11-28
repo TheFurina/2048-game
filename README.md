@@ -1,8 +1,8 @@
 # 2048 Game
 
-一个功能丰富的 2048 游戏实现，支持多种网格大小、难度级别、自定义主题、滑块字体、声音效果、算法/AI 双模式分析、AI 自动操作与跨设备同步。
+一个功能丰富的 2048 游戏实现，支持多种网格大小、难度级别、自定义主题、滑块字体、声音效果、算法/AI 双模式分析、AI 自动操作、跨设备同步与可扩展的插件系统。
 
-> **注意**：项目采用模块化结构（`index.html` + `css/` + `features/` + `fonts/` + `manifest/`），请保持目录完整后运行，不要只下载 `index.html`。部分浏览器在 `file://` 协议下可能无法加载外部 JavaScript，建议使用本地 HTTP 服务或[在线体验](https://thefurina.github.io/2048-game/)。
+> **注意**：项目采用模块化结构（`index.html` + `css/` + `features/` + `plugins/` + `fonts/` + `manifest/`），请保持目录完整后运行，不要只下载 `index.html`。部分浏览器在 `file://` 协议下可能无法加载外部 JavaScript，建议使用本地 HTTP 服务或[在线体验](https://thefurina.github.io/2048-game/)。
 
 ## 目录
 
@@ -29,6 +29,13 @@
   - [PWA 与离线](#pwa-与离线)
   - [数据管理](#数据管理)
   - [设置选项](#设置选项)
+- [插件系统](#插件系统)
+  - [插件管理](#插件管理)
+  - [安装插件](#安装插件)
+  - [插件文件格式](#插件文件格式)
+  - [生命周期与 API](#生命周期与-api)
+  - [插件示例](#插件示例)
+  - [注意事项](#注意事项)
 - [键盘快捷键](#键盘快捷键)
 - [技术特性](#技术特性)
 - [浏览器支持](#浏览器支持)
@@ -78,6 +85,7 @@
 - 📦 **PWA 与离线**: 可安装到桌面，Service Worker 预缓存应用外壳，二次访问离线可用
 - ⌨️ **自定义快捷键**: 除方向键与 Esc 外均可重新绑定，支持冲突检测
 - 💾 **数据管理**: 自动保存、导入/导出、链接分享、文件导入/导出、多步撤销
+- 🧩 **插件系统**: 第三方插件可在运行时启停，支持导入单文件插件，无需修改源码或清单
 - 📱 **响应式设计**: 完美适配桌面和移动设备
 - ⚡ **性能优化**: GPU加速、出现/移动/合并/分数跳字动画独立开关
 - 🔧 **丰富设置**: 多种可配置选项提升游戏体验
@@ -278,6 +286,206 @@
 - **操作**:
   - 快捷键自定义（支持任意按键重新绑定与冲突检测）
   - 重置所有设置
+- **插件**:
+  - 管理插件（查看状态、启用/禁用第三方插件）
+  - 安装插件文件（单文件 `.js`，导入即用）
+  - 卸载插件（刷新页面后彻底移除）
+
+## 插件系统
+
+项目提供第三方插件机制：插件以独立模块运行，可向设置页添加自己的分区与设置项，并监听游戏与模块事件。插件有两种形态：
+
+- **目录插件**：放在 `plugins/` 目录，并在 `plugins/manifest.js` 中声明
+- **单文件插件**：在「设置 → 插件 → 管理插件」中直接导入一个 `.js` 文件，无需修改任何源码或清单
+
+### 插件管理
+
+**入口**：设置 → 插件 → 管理插件
+
+- **插件列表**: 每个第三方插件显示名称、版本与状态（已加载 / 未加载 / 已禁用 / 加载失败）
+- **启用/禁用**: 通过开关即时启停插件；禁用会执行 `onDisable` 与 `destroy`，并隐藏插件添加的设置分区
+- **卸载**: 单文件插件可点击「卸载」移除，刷新页面后彻底删除
+- **安装插件文件**: 导入本地的单文件插件
+- **安全提示**: 插件代码拥有页面完整权限，仅安装可信来源的插件
+
+插件显示名按以下优先级解析：`settingsSection.titleKey` 的译文 → `settingsSection.title` → `displayName` → `name`。
+
+### 安装插件
+
+#### 方式一：单文件导入（推荐）
+
+1. 打开「设置 → 插件 → 管理插件」
+2. 点击「安装插件文件」，选择 `.js` 文件
+3. 安装成功后插件立即注册并出现在列表中
+
+单文件插件的源码会保存到本地存储（`2048-installed-plugins`），下次打开页面时自动加载。导入时脚本会先执行一次用于校验，因此插件文件顶层应只做定义与导出，避免产生副作用。
+
+#### 方式二：目录 + 清单
+
+1. 在 `plugins/` 下创建插件目录，例如 `plugins/my-plugin/`
+2. 在 `plugins/manifest.js` 的 `modules` 数组中追加模块声明
+3. 刷新页面
+
+```js
+window.__pluginManifest = {
+    modules: [
+        {
+            name: 'myPlugin',
+            src: 'my-plugin/plugin.js',
+            i18n: 'my-plugin/i18n.js',
+            styles: [
+                { name: 'myPluginCss', href: 'my-plugin/style.css', required: false }
+            ],
+            export: 'myPlugin',
+            check: 'myPlugin',
+            domMode: 'unified',
+            domMounts: ['#settings-module-myPlugin'],
+            domIds: ['my-plugin-button'],
+            init: 'init',
+            settingsSection: {
+                id: 'myPlugin',
+                titleKey: 'myPluginSection',
+                icon: 'fa-solid fa-puzzle-piece',
+                order: 20
+            },
+            moduleApiVersion: 2
+        }
+    ]
+};
+```
+
+模块声明的常用字段：
+
+| 字段 | 说明 |
+|------|------|
+| `name` | 唯一模块名，同时作为默认导出名 |
+| `src` | 插件脚本路径（相对 `plugins/`） |
+| `i18n` | 插件文案脚本路径，可传字符串或数组 |
+| `styles` | 样式表列表，元素为 `{ name, href, required }` |
+| `export` / `check` | 导出对象名；`check` 用于脚本加载后的可用性校验 |
+| `domMode` | `unified`（由加载器注入 DOM）/ `self` / `none` |
+| `domMounts` | DOM 模板注入的挂载点选择器 |
+| `domIds` | 插件依赖的 DOM id，用于就绪校验 |
+| `init` | 初始化函数名，默认 `init` |
+| `settingsSection` | 在设置页创建的分区，见下表 |
+| `moduleApiVersion` | 模块 API 版本，当前为 `2` |
+
+`settingsSection` 字段：
+
+| 字段 | 说明 |
+|------|------|
+| `id` | 分区 id，设置项挂载点为 `#settings-module-<id>` |
+| `titleKey` | 分区标题的 i18n key（优先） |
+| `title` | 分区标题文本（无 `titleKey` 时使用） |
+| `icon` | Font Awesome 图标类名，如 `fa-solid fa-sliders` |
+| `order` | 分区排序值，默认 `90`，越小越靠前 |
+
+### 插件文件格式
+
+单文件插件需要把定义挂到 `window.__installedPluginDefinition`：
+
+```js
+window.__installedPluginDefinition = {
+    name: 'helloPlugin',
+    displayName: '示例插件',
+    version: '1.0.0',
+    domTemplates: {
+        '#settings-module-helloPlugin': `
+            <div class="px-2 py-2 text-left">
+                <p class="text-xs text-gray-500 dark:text-dark-muted" data-i18n="helloPluginDesc"></p>
+                <button id="hello-plugin-button" class="mt-2 px-3 py-1 bg-primary text-white rounded-md text-xs" data-i18n="helloPluginButton"></button>
+            </div>`
+    },
+    domIds: ['hello-plugin-button'],
+    settingsSection: {
+        id: 'helloPlugin',
+        titleKey: 'helloPluginSection',
+        icon: 'fa-solid fa-puzzle-piece',
+        order: 20
+    },
+    i18n: {
+        zh: {
+            helloPluginSection: '示例插件',
+            helloPluginDesc: '这是一个单文件插件示例',
+            helloPluginButton: '点我'
+        },
+        en: {
+            helloPluginSection: 'Example Plugin',
+            helloPluginDesc: 'A single-file plugin example',
+            helloPluginButton: 'Click me'
+        }
+    },
+    css: '#hello-plugin-button { letter-spacing: .02em; }',
+    init: function () {
+        var button = document.getElementById('hello-plugin-button');
+        if (!button) return;
+        button.addEventListener('click', function () {
+            button.textContent = window.i18n.t('helloPluginButton') + ' ✓';
+        });
+    },
+    onDisable: function () {},
+    destroy: function () {}
+};
+```
+
+字段说明：
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `name` | 是 | 需匹配 `^[A-Za-z][A-Za-z0-9_-]{0,49}$` 且唯一 |
+| `displayName` | 否 | 无设置分区时使用的显示名 |
+| `version` | 否 | 版本号，默认 `1.0` |
+| `domTemplates` | 否 | `选择器 → HTML 字符串`，键需以 `#` 开头 |
+| `domIds` | 否 | 插件依赖的 DOM id |
+| `settingsSection` | 否 | 设置页分区，字段同上 |
+| `i18n` | 否 | `{ zh, en, ja }` 文案对象，注册后可用 `data-i18n` |
+| `css` | 否 | 内联样式字符串，安装时注入 `<style>` |
+| `init` | 否 | 插件加载完成后调用一次 |
+| `onEnable` | 否 | 被重新启用时调用 |
+| `onDisable` | 否 | 被禁用时调用 |
+| `destroy` | 否 | 被卸载或销毁时调用 |
+| `isDomReady` | 否 | 返回布尔值，供加载器校验 DOM 是否就绪 |
+
+目录插件的导出对象（`window.<export>`，如 `window.difficultyTuner`）使用同样的字段与生命周期。
+
+### 生命周期与 API
+
+加载顺序：
+
+1. 加载脚本，注册 i18n 与样式
+2. 将 `domTemplates` 注入 `domMounts`
+3. 校验 `check` / `domIds` / `isDomReady`
+4. 调用 `init`
+5. 禁用时调用 `onDisable` → `destroy`；重新启用时调用 `onEnable`
+
+插件可直接使用的全局 API：
+
+- `window.i18n.t(key, params)`：读取翻译
+- `window.i18n.registerPluginTranslations(name, { zh, en, ja })`：注册插件文案
+- `window.StorageSchema.read(key)` / `write(key, value)`：带格式版本号的本地存储读写
+- `window.ModuleHooks.on(event, handler)` / `emit(event, payload)`：模块事件，如 `settings:reset`、`plugin:enabled`
+- `window.settingsDividers.refresh()`：DOM 变化后刷新设置页分隔线
+- `window.showModal(id)` / `hideModal(id)`：打开/关闭弹窗，自动处理弹窗栈与返回键
+- `window.PluginManager`：`list` / `enable` / `disable` / `register` / `registerMany`
+- `window.ModuleLoader.registerPlugin(entry)`：运行时注册一个模块或插件
+
+### 插件示例
+
+仓库内置「难度调节器」插件（`plugins/difficulty-tuner/`），可调整各难度出 4 的概率与得分倍率，修改即时生效并持久化。它演示了：
+
+- 通过 `domTemplates` 向 `#settings-module-difficultyTuner` 注入设置项
+- 通过 `i18n.js` 注册中文、英文、日文文案
+- 使用 `StorageSchema` 持久化插件状态
+- 监听 `ModuleHooks` 的 `settings:reset` 事件恢复默认值
+- 实现 `init` / `onEnable` / `onDisable` / `destroy` 生命周期
+
+### 注意事项
+
+- 插件拥有页面完整权限（可读写本地存储、发起网络请求），请仅安装可信插件
+- 插件脚本与页面共享全局作用域，建议使用 IIFE 包裹或使用唯一变量名，避免与其他模块冲突
+- 单文件插件保存在浏览器本地存储中，清除站点数据会一并移除
+- 插件名与已注册模块重名时会被拒绝；卸载后需刷新页面才能彻底移除
+- 插件加载失败不会影响游戏本体，列表中会显示「加载失败」
 
 ## 键盘快捷键
 
@@ -316,6 +524,7 @@
 - **分享图生成**: Canvas 2D 绘制战绩图片
 - **PWA**: Service Worker 预缓存应用外壳，多语言 manifest 可安装到桌面
 - **国际化**: i18n 模块化翻译（zh / en / ja），支持运行时切换
+- **插件系统**: 运行时模块注册（`ModuleLoader.registerPlugin`）+ 单文件导入（Blob 模块），支持启停、设置分区合并与插件 i18n 动态注册
 - **弹窗导航**: 模态框栈 + History 守卫，Esc 与浏览器返回键都能关闭最上层弹窗
 - **无障碍**: ARIA标签和键盘导航支持
 
@@ -356,7 +565,7 @@
 │       ├── custom-select.css
 │       ├── custom-theme.css
 │       └── webrtc-sync.css
-└── features/                   # 功能模块目录（由 module-loader.js 统一加载）
+├── features/                   # 功能模块目录（由 module-loader.js 统一加载）
     ├── manifest.js             # 模块清单（声明模块、依赖、DOM 挂载与样式）
     ├── module-loader.js        # 模块加载器（按需加载、依赖校验、DOM 注入、失败降级）
     ├── module-bridge.js        # 加载器桥接与模块就绪状态
@@ -375,7 +584,20 @@
     ├── ai-analysis.js          # AI/算法分析（最佳移动、合并机会、状态评估）
     ├── ai-autoplay.js          # AI 自动操作（运行控制、状态徽标、屏幕常亮）
     ├── ai-request.js           # AI API 请求与 API 设置管理
-    └── webrtc-sync.js          # 局域网同步（WebRTC Data Channel + PeerJS）
+    ├── webrtc-sync.js          # 局域网同步（WebRTC Data Channel + PeerJS）
+    ├── storage-schema.js       # 带格式版本号的本地存储读写
+    ├── module-events.js        # 模块事件总线与钩子（ModuleHooks）
+    ├── settings-dividers.js    # 设置页分隔线按可见性自动刷新
+    ├── modal-layout.js         # 模态框“固定标题 + 独立滚动区”布局统一
+    ├── plugin-manager.js       # 第三方插件启停与状态查询
+    ├── plugin-panel.js         # 插件管理弹窗与插件列表
+    └── plugin-installer.js     # 单文件插件导入、持久化与卸载
+├── plugins/                    # 第三方插件目录
+│   ├── manifest.js             # 插件清单（声明目录插件）
+│   └── difficulty-tuner/       # 示例插件：难度调节器
+│       ├── plugin.js           # 插件逻辑、DOM 模板与生命周期
+│       ├── i18n.js             # 插件多语言文案
+│       └── style.css           # 插件样式
 ```
 
 ## 贡献指南
@@ -396,6 +618,7 @@
    - 保持代码清晰
    - 遵循现有的代码风格
    - 新增功能模块时，请在 `features/manifest.js` 中注册模块、依赖、DOM 挂载与样式，并遵循现有的模块加载器约定
+   - 新增非核心功能请新建独立 js 文件；开发插件可参考[插件系统](#插件系统)章节
    - 确保新功能在主流浏览器上正常工作
 
 ## 致谢

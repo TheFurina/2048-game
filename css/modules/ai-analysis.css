@@ -1,4 +1,4 @@
-:root { --module-css-ai-analysis-version: 1.1; }
+:root { --module-css-ai-analysis-version: 1.2; }
 .ai-analysis-modal {
     position: fixed;top: 0;left: 0;right: 0;bottom: 0;background: transparent;z-index: 1000; opacity: 1; transform: scale(1); visibility: visible; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
 }
@@ -6,7 +6,7 @@
     opacity: 0; transform: scale(0.9); visibility: hidden;
 }
 .ai-analysis-content {
-    background: white;padding: 20px;border-radius: 8px;max-width: 500px;width: 90%;max-height: 80vh;overflow-y: auto;position: absolute;top: 50%;left: 50%;transform: translate(-50%, -50%);cursor: default;
+    background: white;padding: 20px;border-radius: 8px;max-width: 500px;width: 90%;max-height: 80vh;overflow: hidden;display: flex;flex-direction: column;position: absolute;top: 50%;left: 50%;transform: translate(-50%, -50%);cursor: default;
 }
 .dark .ai-analysis-content {
     background: #2d3748;color: white;
@@ -24,7 +24,13 @@
     border-color: #718096;
 }
 .ai-analysis-title {
-    font-size: 18px;font-weight: bold;margin-bottom: 15px;padding-bottom: 10px;border-bottom: 1px solid #eeeeee;position: relative;
+    font-size: 18px;font-weight: bold;margin-bottom: 15px;padding-bottom: 10px;position: relative;
+}
+.ai-analysis-body {
+    flex: 1 1 auto;min-height: 0;overflow-y: auto;
+}
+#close-ai-modal {
+    z-index: 30;
 }
 #ai-analysis-modal-title > span,
 #analysis-mode-algorithm,
@@ -35,7 +41,7 @@
     white-space: nowrap;
 }
 .dark .ai-analysis-title {
-    border-bottom: 1px solid #4a5568;
+    color: #ffffff;
 }
 .analysis-item {
     margin-bottom: 15px;

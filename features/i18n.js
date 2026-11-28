@@ -1,4 +1,4 @@
-const i18nVersion = '2.3.1';
+const i18nVersion = '2.4.0';
 window.i18nVersion = i18nVersion;
 const TILE_LEVELS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768];
 function buildTileKeys(lang) {
@@ -61,14 +61,32 @@ const translations = {
         expandControls: '展开控制',
         rotateHintTitle: '请旋转至竖屏以获得最佳体验',
         exitFullscreen: '退出全屏',
-        gamePerformance: '性能',
+        gameAndAnimation: '游戏',
         gpuAcceleration: 'GPU加速',
         vibration: '振动反馈',
         tileAnimation: '滑块动画',
         scorePopAnimation: '分数跳字动画',
-        appearance: '外观',
+        appearanceAndSound: '外观',
+        sound: '声音与振动',
         theme: '主题',
-        dataManagement: '数据',
+        dataAndSync: '数据与同步',
+        pluginManagerSection: '插件',
+        pluginManagerOpen: '管理插件',
+        pluginPanelClose: '关闭插件管理',
+        pluginPanelEmpty: '未发现第三方插件',
+        pluginPanelHint: '可直接导入单文件插件，或放到 plugins 目录并在 manifest 中声明',
+        pluginStatusLoaded: '已加载',
+        pluginStatusDisabled: '已禁用',
+        pluginStatusFailed: '加载失败',
+        pluginStatusPending: '未加载',
+        pluginInstallButton: '安装插件文件',
+        pluginInstallHint: '仅安装可信插件：插件拥有页面完整权限',
+        pluginInstallSuccess: '已安装 {name}',
+        pluginInstallInvalid: '不是有效的插件文件',
+        pluginInstallDuplicate: '该插件已存在，请刷新页面后重试',
+        pluginUninstallButton: '卸载',
+        pluginUninstallConfirm: '确定卸载插件 {name}？刷新页面后彻底移除',
+        pluginUninstallDone: '已卸载 {name}',
         dataTransfer: '数据管理',
         exportData: '导出数据',
         importData: '导入数据',
@@ -97,6 +115,9 @@ const translations = {
         confirmGridChange: '切换棋盘大小将重置当前游戏进度，确定要继续吗？',
         confirmImport: '确定要导入数据吗？这将覆盖当前游戏状态。',
         confirmImportSettings: '导入的数据包含设置信息，是否覆盖当前设置？',
+        storageCorruptedTitle: '存档损坏',
+        storageCorruptedText: '检测到本地存档已损坏，已为你开始新游戏。',
+        storageVersionUnsupported: '存档版本（v{version}）高于当前支持版本，已为你开始新游戏。',
         exportFailed: '导出游戏数据失败:',
         importFailed: '导入失败：',
         importSuccess: '数据导入成功！',
@@ -109,8 +130,6 @@ const translations = {
         appearAnimation: '新滑块出现动画',
         moveAnimation: '滑块移动动画',
         mergeAnimation: '滑块合并动画',
-        animationDetails: '动画详情',
-        vibrationDetails: '振动详情',
         loading: '加载中...',
         moduleLoading: '正在加载资源...',
         loadingFailed: '资源加载失败',
@@ -119,7 +138,6 @@ const translations = {
         reloadPage: '重新加载',
         error: '错误',
         success: '成功',
-        info: '信息',
         warning: '警告',
         gamePaused: '游戏暂停',
         notAvailable: '不可用',
@@ -171,14 +189,32 @@ const translations = {
         expandControls: 'Show Controls',
         rotateHintTitle: 'Please rotate to portrait for the best experience',
         exitFullscreen: 'Exit Fullscreen',
-        gamePerformance: 'Performance',
+        gameAndAnimation: 'Game',
         gpuAcceleration: 'GPU Acceleration',
         vibration: 'Vibration Feedback',
         tileAnimation: 'Tile Animation',
         scorePopAnimation: 'Score Pop Animation',
-        appearance: 'Appearance',
+        appearanceAndSound: 'Appearance',
+        sound: 'Sound & Vibration',
         theme: 'Theme',
-        dataManagement: 'Data',
+        dataAndSync: 'Data & Sync',
+        pluginManagerSection: 'Plugins',
+        pluginManagerOpen: 'Manage plugins',
+        pluginPanelClose: 'Close plugin manager',
+        pluginPanelEmpty: 'No third-party plugins found',
+        pluginPanelHint: 'Import a single-file plugin here, or place it in the plugins folder and declare it in the manifest',
+        pluginStatusLoaded: 'Loaded',
+        pluginStatusDisabled: 'Disabled',
+        pluginStatusFailed: 'Failed',
+        pluginStatusPending: 'Not loaded',
+        pluginInstallButton: 'Install plugin file',
+        pluginInstallHint: 'Only install trusted plugins: plugin code has full page privileges',
+        pluginInstallSuccess: 'Installed {name}',
+        pluginInstallInvalid: 'Not a valid plugin file',
+        pluginInstallDuplicate: 'This plugin already exists. Refresh the page and try again',
+        pluginUninstallButton: 'Uninstall',
+        pluginUninstallConfirm: 'Uninstall plugin {name}? It is fully removed after a page refresh',
+        pluginUninstallDone: 'Uninstalled {name}',
         dataTransfer: 'Data Management',
         exportData: 'Export Data',
         importData: 'Import Data',
@@ -207,6 +243,9 @@ const translations = {
         confirmGridChange: 'Changing grid size will reset your current game progress. Are you sure you want to continue?',
         confirmImport: 'Are you sure you want to import data? This will overwrite your current game state.',
         confirmImportSettings: 'The imported data contains settings information. Do you want to overwrite your current settings?',
+        storageCorruptedTitle: 'Save Data Corrupted',
+        storageCorruptedText: 'Your local save data is corrupted. A new game has been started.',
+        storageVersionUnsupported: 'Your save version (v{version}) is newer than this game supports. A new game has been started.',
         exportFailed: 'Failed to export game data:',
         importFailed: 'Import failed: ',
         importSuccess: 'Data imported successfully!',
@@ -219,8 +258,6 @@ const translations = {
         appearAnimation: 'New Tile Appear Animation',
         moveAnimation: 'Tile Move Animation',
         mergeAnimation: 'Tile Merge Animation',
-        animationDetails: 'Animation Details',
-        vibrationDetails: 'Vibration Details',
         loading: 'Loading...',
         moduleLoading: 'Loading resources...',
         loadingFailed: 'Failed to load resources',
@@ -229,7 +266,6 @@ const translations = {
         reloadPage: 'Reload',
         error: 'Error',
         success: 'Success',
-        info: 'Info',
         warning: 'Warning',
         gamePaused: 'Game Paused',
         notAvailable: 'Not Available',
@@ -281,14 +317,32 @@ const translations = {
         expandControls: 'コントロールを表示',
         rotateHintTitle: '最適な体験のため、縦向きに回転してください',
         exitFullscreen: 'フルスクリーンを終了',
-        gamePerformance: 'パフォーマンス',
+        gameAndAnimation: 'ゲーム',
         gpuAcceleration: 'GPUアクセラレーション',
         vibration: 'バイブレーション',
         tileAnimation: 'タイルアニメーション',
         scorePopAnimation: 'スコアポップアニメーション',
-        appearance: '外観',
+        appearanceAndSound: '外観',
+        sound: 'サウンドと振動',
         theme: 'テーマ',
-        dataManagement: 'データ',
+        dataAndSync: 'データと同期',
+        pluginManagerSection: 'プラグイン',
+        pluginManagerOpen: 'プラグインを管理',
+        pluginPanelClose: 'プラグイン管理を閉じる',
+        pluginPanelEmpty: 'サードパーティ製プラグインはありません',
+        pluginPanelHint: 'ここから単一ファイルのプラグインを読み込むか、plugins フォルダに置いて manifest で宣言します',
+        pluginStatusLoaded: '読み込み済み',
+        pluginStatusDisabled: '無効',
+        pluginStatusFailed: '読み込み失敗',
+        pluginStatusPending: '未読み込み',
+        pluginInstallButton: 'プラグインファイルをインストール',
+        pluginInstallHint: '信頼できるプラグインのみインストールしてください：プラグインはページの完全な権限を持ちます',
+        pluginInstallSuccess: '{name} をインストールしました',
+        pluginInstallInvalid: '有効なプラグインファイルではありません',
+        pluginInstallDuplicate: 'このプラグインは既に存在します。ページを更新して再試行してください',
+        pluginUninstallButton: 'アンインストール',
+        pluginUninstallConfirm: 'プラグイン {name} をアンインストールしますか？ページ更新後に完全に削除されます',
+        pluginUninstallDone: '{name} をアンインストールしました',
         dataTransfer: 'データ管理',
         exportData: 'データをエクスポート',
         importData: 'データをインポート',
@@ -317,6 +371,9 @@ const translations = {
         confirmGridChange: 'グリッドサイズを変更すると現在のゲームの進行状況がリセットされます。続行しますか？',
         confirmImport: 'データをインポートしますか？現在のゲーム状態が上書きされます。',
         confirmImportSettings: 'インポートするデータに設定情報が含まれています。現在の設定を上書きしますか？',
+        storageCorruptedTitle: 'セーブデータが破損しています',
+        storageCorruptedText: 'ローカルのセーブデータが破損しているため、新しいゲームを開始しました。',
+        storageVersionUnsupported: 'セーブデータのバージョン（v{version}）がこのゲームでサポートされているバージョンより新しいため、新しいゲームを開始しました。',
         exportFailed: 'ゲームデータのエクスポートに失敗しました:',
         importFailed: 'インポートに失敗しました: ',
         importSuccess: 'データのインポートに成功しました！',
@@ -329,8 +386,6 @@ const translations = {
         appearAnimation: '新タイル出現アニメーション',
         moveAnimation: 'タイル移動アニメーション',
         mergeAnimation: 'タイルマージアニメーション',
-        animationDetails: 'アニメーション詳細',
-        vibrationDetails: 'バイブレーション詳細',
         loading: '読み込み中...',
         moduleLoading: 'リソースを読み込んでいます...',
         loadingFailed: 'リソースの読み込みに失敗しました',
@@ -339,7 +394,6 @@ const translations = {
         reloadPage: '再読み込み',
         error: 'エラー',
         success: '成功',
-        info: '情報',
         warning: '警告',
         gamePaused: 'ゲーム一時停止中',
         notAvailable: '利用不可',
@@ -354,7 +408,6 @@ const MODULE_TRANSLATIONS = {
     sound: {
         zh: {
             soundEffects: '音效',
-            soundSectionTitle: '声音',
             soundVolume: '音量',
             soundMove: '移动音效',
             soundMerge: '合并音效',
@@ -363,7 +416,6 @@ const MODULE_TRANSLATIONS = {
             soundPreview: '试听',
             soundUpload: '上传音频',
             soundRestore: '恢复默认',
-            soundCustomHint: '可选：上传本地音频替换内置音效，文件仅保存在本机',
             soundFileTooLarge: '音频文件过大，请选择不超过 1MB 的文件',
             soundInvalidFile: '无法读取该音频文件',
             soundUploaded: '已应用自定义音效',
@@ -371,7 +423,6 @@ const MODULE_TRANSLATIONS = {
         },
         en: {
             soundEffects: 'Sound Effects',
-            soundSectionTitle: 'Sound',
             soundVolume: 'Volume',
             soundMove: 'Move Sound',
             soundMerge: 'Merge Sound',
@@ -380,7 +431,6 @@ const MODULE_TRANSLATIONS = {
             soundPreview: 'Preview',
             soundUpload: 'Upload Audio',
             soundRestore: 'Restore Default',
-            soundCustomHint: 'Optional: upload a local audio file to replace the built-in sound. Files stay on this device.',
             soundFileTooLarge: 'Audio file is too large. Please choose a file under 1MB.',
             soundInvalidFile: 'Unable to read this audio file',
             soundUploaded: 'Custom sound applied',
@@ -388,7 +438,6 @@ const MODULE_TRANSLATIONS = {
         },
         ja: {
             soundEffects: 'サウンド効果',
-            soundSectionTitle: 'サウンド',
             soundVolume: '音量',
             soundMove: '移動音',
             soundMerge: 'マージ音',
@@ -397,7 +446,6 @@ const MODULE_TRANSLATIONS = {
             soundPreview: '試聴',
             soundUpload: '音声をアップロード',
             soundRestore: 'デフォルトに戻す',
-            soundCustomHint: '任意：ローカル音声で内蔵サウンドを置き換えられます。ファイルはこの端末にのみ保存されます。',
             soundFileTooLarge: '音声ファイルが大きすぎます。1MB 以下のファイルを選択してください。',
             soundInvalidFile: 'この音声ファイルを読み込めません',
             soundUploaded: 'カスタム音声を適用しました',
@@ -433,7 +481,7 @@ const MODULE_TRANSLATIONS = {
     theme: {
         zh: {
             customThemeButton: '自定义主题设置',
-            themeActions: '主题操作',
+            preview: '预览',
             baseColors: '基础颜色',
             modalColors: '模态框颜色',
             tileColors: '滑块颜色',
@@ -455,10 +503,8 @@ const MODULE_TRANSLATIONS = {
             importTheme: '导入主题',
             themeSaved: '主题保存成功！',
             themeImported: '主题导入成功！',
-            themeExported: '主题导出成功！',
             invalidThemeFile: '无效的主题文件',
             customThemeModuleMissing: '自定义主题模块未找到，请确保 features/custom-theme.js 文件存在。',
-            customThemeModuleFailed: '自定义主题模块加载失败:',
             exportThemeModal: '导出主题',
             selectThemeItems: '选择要导出的主题项',
             selectThemeMode: '选择主题模式',
@@ -468,7 +514,7 @@ const MODULE_TRANSLATIONS = {
         },
         en: {
             customThemeButton: 'Custom Theme Settings',
-            themeActions: 'Theme Actions',
+            preview: 'Preview',
             baseColors: 'Base Colors',
             modalColors: 'Modal Colors',
             tileColors: 'Tile Colors',
@@ -490,10 +536,8 @@ const MODULE_TRANSLATIONS = {
             importTheme: 'Import Theme',
             themeSaved: 'Theme saved successfully!',
             themeImported: 'Theme imported successfully!',
-            themeExported: 'Theme exported successfully!',
             invalidThemeFile: 'Invalid theme file',
             customThemeModuleMissing: 'Custom theme module not found. Please ensure features/custom-theme.js file exists.',
-            customThemeModuleFailed: 'Custom theme module loading failed:',
             exportThemeModal: 'Export Theme',
             selectThemeItems: 'Select theme items to export',
             selectThemeMode: 'Select Theme Modes',
@@ -503,7 +547,7 @@ const MODULE_TRANSLATIONS = {
         },
         ja: {
             customThemeButton: 'カスタムテーマ設定',
-            themeActions: 'テーマ操作',
+            preview: 'プレビュー',
             baseColors: '基本色',
             modalColors: 'モーダル色',
             tileColors: 'タイル色',
@@ -525,10 +569,8 @@ const MODULE_TRANSLATIONS = {
             importTheme: 'テーマをインポート',
             themeSaved: 'テーマを保存しました！',
             themeImported: 'テーマをインポートしました！',
-            themeExported: 'テーマをエクスポートしました！',
             invalidThemeFile: '無効なテーマファイルです',
             customThemeModuleMissing: 'カスタムテーマモジュールが見つかりません。features/custom-theme.js ファイルが存在することを確認してください。',
-            customThemeModuleFailed: 'カスタムテーマモジュールの読み込みに失敗しました:',
             exportThemeModal: 'テーマをエクスポート',
             selectThemeItems: 'エクスポートするテーマ項目を選択',
             selectThemeMode: 'テーマモードを選択',
@@ -542,7 +584,6 @@ const MODULE_TRANSLATIONS = {
             exportAsLink: '导出为链接',
             exportAsFile: '导出为文件',
             importFromFile: '从文件导入',
-            copyLink: '复制链接',
             linkCopied: '链接已复制到剪贴板',
             linkExportSuccess: '链接已生成',
             encoding: '编码方式:',
@@ -570,7 +611,6 @@ const MODULE_TRANSLATIONS = {
             exportAsLink: 'Export as Link',
             exportAsFile: 'Export as File',
             importFromFile: 'Import from File',
-            copyLink: 'Copy Link',
             linkCopied: 'Link copied to clipboard',
             linkExportSuccess: 'Link generated',
             encoding: 'Encoding:',
@@ -598,7 +638,6 @@ const MODULE_TRANSLATIONS = {
             exportAsLink: 'リンクとしてエクスポート',
             exportAsFile: 'ファイルとしてエクスポート',
             importFromFile: 'ファイルからインポート',
-            copyLink: 'リンクをコピー',
             linkCopied: 'リンクをクリップボードにコピーしました',
             linkExportSuccess: 'リンクを生成しました',
             encoding: 'エンコード方式:',
@@ -630,7 +669,6 @@ const MODULE_TRANSLATIONS = {
             currentBestMove: '当前最佳移动方向',
             limitedMergeOpportunities: '合并机会有限',
             bestMove: '最佳移动',
-            gameState: '游戏状态',
             mergeOpportunities: '合并机会',
             scorePotential: '得分潜力',
             good: '良好',
@@ -639,7 +677,6 @@ const MODULE_TRANSLATIONS = {
             high: '高',
             mediumScore: '中',
             low: '低',
-            bestMoveDirection: '最佳移动方向',
             mergeOpportunitiesLabel: '潜在合并机会',
             gameStateAssessment: '游戏状态评估',
             scorePotentialLabel: '得分潜力分析',
@@ -655,13 +692,12 @@ const MODULE_TRANSLATIONS = {
             left: '向左',
             right: '向右',
             aiAnalysisModuleMissing: 'AI分析模块未找到，请确保 features/ai-analysis.js 文件存在。',
-            aiAnalysisModuleFailed: 'AI分析模块加载失败:',
             aiAlgorithmAnalysis: '算法分析',
             aiAiAnalysis: 'AI分析',
             aiSuggestionLabel: 'AI建议',
             regenerate: '重新生成',
             regenerating: '重新生成中...',
-            aiApiSettings: 'AI',
+            aiAssist: 'AI 辅助',
             aiApiSettingsItem: 'API设置',
             aiBestMoveOnly: '仅请求最佳移动方向',
             aiBestMoveOnlyHint: '自动操作时跳过详细分析，响应更快',
@@ -670,7 +706,6 @@ const MODULE_TRANSLATIONS = {
             aiApiBaseUrl: 'API Base URL',
             aiApiKey: 'API Key',
             aiApiModel: '模型',
-            aiApiSettingsSaved: 'API设置保存成功！',
             aiApiSaved: '已保存',
             aiApiSettingsSaveFailed: 'API设置保存失败！',
             aiApiConfirmReset: '确定要重置AI设置吗？',
@@ -696,7 +731,6 @@ const MODULE_TRANSLATIONS = {
             currentBestMove: 'Current Best Move Direction',
             limitedMergeOpportunities: 'Limited Merge Opportunities',
             bestMove: 'Best Move',
-            gameState: 'Game State',
             mergeOpportunities: 'Merge Opportunities',
             scorePotential: 'Score Potential',
             good: 'Good',
@@ -705,7 +739,6 @@ const MODULE_TRANSLATIONS = {
             high: 'High',
             mediumScore: 'Medium',
             low: 'Low',
-            bestMoveDirection: 'Best Move Direction',
             mergeOpportunitiesLabel: 'Potential Merge Opportunities',
             gameStateAssessment: 'Game State Assessment',
             scorePotentialLabel: 'Score Potential Analysis',
@@ -721,13 +754,12 @@ const MODULE_TRANSLATIONS = {
             left: 'Left',
             right: 'Right',
             aiAnalysisModuleMissing: 'AI analysis module not found. Please ensure features/ai-analysis.js file exists.',
-            aiAnalysisModuleFailed: 'AI analysis module loading failed:',
             aiAlgorithmAnalysis: 'Algorithm Analysis',
             aiAiAnalysis: 'AI Analysis',
             aiSuggestionLabel: 'AI Suggestion',
             regenerate: 'Regenerate',
             regenerating: 'Regenerating...',
-            aiApiSettings: 'AI',
+            aiAssist: 'AI Assist',
             aiApiSettingsItem: 'API Settings',
             aiBestMoveOnly: 'Request best move only',
             aiBestMoveOnlyHint: 'Skip detailed analysis during auto play for faster responses',
@@ -736,7 +768,6 @@ const MODULE_TRANSLATIONS = {
             aiApiBaseUrl: 'API Base URL',
             aiApiKey: 'API Key',
             aiApiModel: 'Model',
-            aiApiSettingsSaved: 'API settings saved successfully!',
             aiApiSaved: 'Saved',
             aiApiSettingsSaveFailed: 'Failed to save API settings!',
             aiApiConfirmReset: 'Are you sure you want to reset AI settings?',
@@ -762,7 +793,6 @@ const MODULE_TRANSLATIONS = {
             currentBestMove: '現在の最適な移動方向',
             limitedMergeOpportunities: 'マージの機会が限られています',
             bestMove: '最適な手',
-            gameState: 'ゲーム状態',
             mergeOpportunities: 'マージの機会',
             scorePotential: 'スコアの潜在性',
             good: '良好',
@@ -771,7 +801,6 @@ const MODULE_TRANSLATIONS = {
             high: '高',
             mediumScore: '中',
             low: '低',
-            bestMoveDirection: '最適な移動方向',
             mergeOpportunitiesLabel: '潜在的なマージの機会',
             gameStateAssessment: 'ゲーム状態の評価',
             scorePotentialLabel: 'スコアの潜在性分析',
@@ -787,13 +816,12 @@ const MODULE_TRANSLATIONS = {
             left: '左',
             right: '右',
             aiAnalysisModuleMissing: 'AI分析モジュールが見つかりません。features/ai-analysis.js ファイルが存在することを確認してください。',
-            aiAnalysisModuleFailed: 'AI分析モジュールの読み込みに失敗しました:',
             aiAlgorithmAnalysis: 'アルゴリズム分析',
             aiAiAnalysis: 'AI分析',
             aiSuggestionLabel: 'AIの提案',
             regenerate: '再生成',
             regenerating: '再生成中...',
-            aiApiSettings: 'AI',
+            aiAssist: 'AI アシスト',
             aiApiSettingsItem: 'API設定',
             aiBestMoveOnly: '最適な手のみをリクエスト',
             aiBestMoveOnlyHint: '自動操作時に詳細分析をスキップして応答を高速化',
@@ -802,7 +830,6 @@ const MODULE_TRANSLATIONS = {
             aiApiBaseUrl: 'API Base URL',
             aiApiKey: 'API Key',
             aiApiModel: 'モデル',
-            aiApiSettingsSaved: 'API設定を保存しました！',
             aiApiSaved: '保存済み',
             aiApiSettingsSaveFailed: 'API設定の保存に失敗しました！',
             aiApiConfirmReset: 'AI設定をリセットしますか？',
@@ -901,7 +928,6 @@ const MODULE_TRANSLATIONS = {
             webrtcCopyAnswer: '复制应答码',
             webrtcConnected: '已建立连接',
             webrtcSendData: '发送游戏数据',
-            webrtcModuleMissing: '局域网同步模块未找到，请确保 features/webrtc-sync.js 文件存在。',
             webrtcConnectedReady: '已连接，可以发送游戏数据',
             webrtcDisconnected: '连接已断开',
             webrtcGeneratingCode: '正在生成连接码...',
@@ -961,7 +987,6 @@ const MODULE_TRANSLATIONS = {
             webrtcCopyAnswer: 'Copy Answer Code',
             webrtcConnected: 'Connected',
             webrtcSendData: 'Send Game Data',
-            webrtcModuleMissing: 'LAN sync module not found. Please ensure features/webrtc-sync.js file exists.',
             webrtcConnectedReady: 'Connected. You can send game data now',
             webrtcDisconnected: 'Disconnected',
             webrtcGeneratingCode: 'Generating connection code...',
@@ -1021,7 +1046,6 @@ const MODULE_TRANSLATIONS = {
             webrtcCopyAnswer: '回答コードをコピー',
             webrtcConnected: '接続済み',
             webrtcSendData: 'ゲームデータを送信',
-            webrtcModuleMissing: 'LAN同期モジュールが見つかりません。features/webrtc-sync.js ファイルが存在することを確認してください。',
             webrtcConnectedReady: '接続済み。ゲームデータを送信できます',
             webrtcDisconnected: '接続が切断されました',
             webrtcGeneratingCode: '接続コードを生成中...',
@@ -1069,7 +1093,7 @@ const MODULE_TRANSLATIONS = {
     },
     keybind: {
         zh: {
-            operations: '操作',
+            controlsAndShortcuts: '操作',
             keybindingsSettings: '快捷键设置',
             keybindingsTip: '方向键与 Esc 始终可用；点击按键按钮后按下新键即可修改，按 Esc 取消。',
             resetToDefault: '重置默认',
@@ -1084,11 +1108,9 @@ const MODULE_TRANSLATIONS = {
             kbNewGame: '新游戏',
             kbGrid: '切换网格大小',
             kbAiAutoPlay: 'AI自动操作',
-            i18nModuleMissing: 'i18n模块未找到，请确保 features/i18n.js 文件存在。',
-            i18nModuleFailed: 'i18n模块加载失败:'
         },
         en: {
-            operations: 'Controls',
+            controlsAndShortcuts: 'Controls',
             keybindingsSettings: 'Keyboard Shortcuts',
             keybindingsTip: 'Arrow keys and Esc always work; click a key button then press a new key to rebind, Esc to cancel.',
             resetToDefault: 'Reset Defaults',
@@ -1103,11 +1125,9 @@ const MODULE_TRANSLATIONS = {
             kbNewGame: 'New Game',
             kbGrid: 'Cycle Grid Size',
             kbAiAutoPlay: 'AI Auto Play',
-            i18nModuleMissing: 'i18n module not found. Please ensure features/i18n.js file exists.',
-            i18nModuleFailed: 'i18n module loading failed:'
         },
         ja: {
-            operations: '操作',
+            controlsAndShortcuts: '操作',
             keybindingsSettings: 'キーボードショートカット',
             keybindingsTip: '方向キーとEscは常に利用可能です。キーボタンをクリックしてから新しいキーを押すと変更できます。Escでキャンセルできます。',
             resetToDefault: 'デフォルトにリセット',
@@ -1122,11 +1142,23 @@ const MODULE_TRANSLATIONS = {
             kbNewGame: '新しいゲーム',
             kbGrid: 'グリッドサイズを切り替え',
             kbAiAutoPlay: 'AI自動操作',
-            i18nModuleMissing: 'i18nモジュールが見つかりません。features/i18n.js ファイルが存在することを確認してください。',
-            i18nModuleFailed: 'i18nモジュールの読み込みに失敗しました:'
         }
     }
 };
+const PLUGIN_TRANSLATIONS = {};
+function registerPluginTranslations(name, data) {
+    if (!data || typeof data !== 'object') {
+        console.warn('[i18n] registerPluginTranslations: invalid data for "' + name + '"');
+        return;
+    }
+    Object.keys(data).forEach(function (lang) {
+        if (!data[lang] || typeof data[lang] !== 'object') return;
+        if (!PLUGIN_TRANSLATIONS[lang]) PLUGIN_TRANSLATIONS[lang] = {};
+        Object.assign(PLUGIN_TRANSLATIONS[lang], data[lang]);
+    });
+    clearTranslationCache();
+    updateAllTranslations();
+}
 const REGISTERED_MODULES = new Set();
 function registerModule(name) {
     if (!MODULE_TRANSLATIONS[name]) {
@@ -1175,7 +1207,11 @@ function clearTranslationCache() {
     translationCache.clear();
 }
 function resolveTranslation(key, lang) {
-    return key in translations[lang] ? translations[lang][key] : (key in translations['zh'] ? translations['zh'][key] : '[' + key + ']');
+    if (key in translations[lang]) return translations[lang][key];
+    if (PLUGIN_TRANSLATIONS[lang] && key in PLUGIN_TRANSLATIONS[lang]) return PLUGIN_TRANSLATIONS[lang][key];
+    if (key in translations['zh']) return translations['zh'][key];
+    if (PLUGIN_TRANSLATIONS['zh'] && key in PLUGIN_TRANSLATIONS['zh']) return PLUGIN_TRANSLATIONS['zh'][key];
+    return '[' + key + ']';
 }
 function t(key, params = {}) {
     const hasParams = !!params && typeof params === 'object' && Object.keys(params).length > 0;
@@ -1599,10 +1635,7 @@ function setupLanguageSelector() {
             appearanceCategory.querySelector('#custom-theme-button-container') ||
             appearanceCategory.querySelector('.flex.items-center.justify-between');
         if (anchor) {
-            const separator = document.createElement('div');
-            separator.className = 'border-b border-gray-200 dark:border-gray-700 my-3 mx-2';
-            anchor.parentNode.insertBefore(separator, anchor.nextSibling);
-            anchor.parentNode.insertBefore(languageContainer, separator.nextSibling);
+            anchor.parentNode.insertBefore(languageContainer, anchor.nextSibling);
         }
     }
 }
@@ -1701,9 +1734,6 @@ const i18nConfig = {
         ['.option-label:nth-child(2)', 'difficulty'],
         ['.stats-container .text-xs:first-child', 'score'],
         ['.stats-container .text-xs:last-child', 'bestScore'],
-        ['.category-title:nth-child(1)', 'gamePerformance'],
-        ['.category-title:nth-child(2)', 'appearance'],
-        ['.category-title:nth-child(3)', 'dataManagement'],
         ['label[for="export-settings-checkbox"]', 'includeSettings'],
         ['label[for="grid-size-input"]', 'gridSizeInput'],
         ['label[for="square-grid"]', 'squareGrid'],
@@ -1743,6 +1773,7 @@ window.i18n = {
     updateDynamicContent: updateDynamicContent,
     clearTranslationCache: clearTranslationCache,
     registerModule: registerModule,
+    registerPluginTranslations: registerPluginTranslations,
     init: initI18n
 };
 window.i18nModuleLoaded = true;

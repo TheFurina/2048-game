@@ -1,5 +1,5 @@
 const SW_VERSION = '1.0';
-const CACHE_VERSION = '3.4.0-pwa.5';
+const CACHE_VERSION = '3.5.0-pre.1-pwa.1';
 const APP_CACHE = '2048-app-' + CACHE_VERSION;
 const RUNTIME_CACHE = '2048-runtime-' + CACHE_VERSION;
 const APP_SHELL = [
@@ -30,9 +30,16 @@ const APP_SHELL = [
     './features/keybindings.js',
     './features/manifest.js',
     './features/module-bridge.js',
+    './features/module-events.js',
     './features/module-loader.js',
+    './features/modal-layout.js',
+    './features/plugin-manager.js',
+    './features/plugin-panel.js',
+    './features/plugin-installer.js',
+    './features/settings-dividers.js',
     './features/share-victory.js',
     './features/sound-effects.js',
+    './features/storage-schema.js',
     './features/tile-font.js',
     './features/webrtc-sync.js'
 ];

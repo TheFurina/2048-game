@@ -1,5 +1,5 @@
-const aiAutoPlayVersion = '1.6';
-const aiAutoPlayDomTemplates = {"#settings-module-ai": "                            <div class=\"flex flex-wrap items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"aiBestMoveOnly\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"aiBestMoveOnlyHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"ai-best-move-only\" class=\"sr-only peer\" checked onchange=\"window.settingsManager.save('ai-best-move-only', this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>\n                            <div class=\"border-b border-gray-200 dark:border-gray-700 my-1 mx-2\"></div>\n                            <div class=\"flex items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"aiAllowUndo\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"aiAllowUndoHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"ai-allow-undo\" class=\"sr-only peer\" checked onchange=\"window.settingsManager.save('ai-allow-undo', this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>\n                            <div class=\"border-b border-gray-200 dark:border-gray-700 my-1 mx-2\"></div>\n                            <div class=\"flex items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"autoPlayKeepAwake\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"autoPlayKeepAwakeHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"auto-play-keep-screen-awake\" class=\"sr-only peer\" onchange=\"window.settingsManager.save('auto-play-keep-screen-awake', this.checked); if (window.aiAutoPlay) window.aiAutoPlay.setKeepScreenAwake(this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>"};
+const aiAutoPlayVersion = '1.7';
+const aiAutoPlayDomTemplates = {"#settings-module-ai": "                            <div class=\"flex flex-wrap items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"aiBestMoveOnly\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"aiBestMoveOnlyHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"ai-best-move-only\" class=\"sr-only peer\" checked onchange=\"window.settingsManager.save('ai-best-move-only', this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>\n                            \n                            <div class=\"flex items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"aiAllowUndo\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"aiAllowUndoHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"ai-allow-undo\" class=\"sr-only peer\" checked onchange=\"window.settingsManager.save('ai-allow-undo', this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>\n                            \n                            <div class=\"flex items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"autoPlayKeepAwake\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"autoPlayKeepAwakeHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"auto-play-keep-screen-awake\" class=\"sr-only peer\" onchange=\"window.settingsManager.save('auto-play-keep-screen-awake', this.checked); if (window.aiAutoPlay) window.aiAutoPlay.setKeepScreenAwake(this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>"};
 window.aiAutoPlayVersion = aiAutoPlayVersion;
 let aiAutoPlayDomBound = false;
 if (window.i18n && typeof window.i18n.registerModule === 'function') {
@@ -362,7 +362,6 @@ function startAutoPlay() {
     autoPlayStatus.running = true;
     autoPlayStatus.paused = false;
     autoPlayStatus.pausedByGame = false;
-    window.autoPlayActive = true;
     if (window.gameState && window.gameState.isPaused) {
         autoPlayStatus.paused = true;
         autoPlayStatus.pausedByGame = true;
@@ -378,14 +377,12 @@ function pauseAutoPlay() {
     autoPlayStatus.paused = true;
     clearAutoPlayTimer();
     releaseAutoPlayWakeLock();
-    window.autoPlayActive = false;
     updateAutoPlayUI();
 }
 function resumeAutoPlay() {
     if (!autoPlayStatus.running || !autoPlayStatus.paused) return;
     autoPlayStatus.paused = false;
     autoPlayStatus.pausedByGame = false;
-    window.autoPlayActive = true;
     updateAutoPlayUI();
     requestAutoPlayWakeLock();
     scheduleAutoPlayStep(200);
@@ -405,7 +402,6 @@ function stopAutoPlay(stopReason) {
     autoPlayStatus.pausedByGame = false;
     clearAutoPlayTimer();
     releaseAutoPlayWakeLock();
-    window.autoPlayActive = false;
     autoPlayStatus.failCount = 0;
     autoPlayStatus.stopReason = stopReason || null;
     updateAutoPlayUI();
@@ -436,7 +432,19 @@ function resetAutoPlaySettings() {
     }
     releaseAutoPlayWakeLock();
 }
+let aiAutoPlayEventsBound = false;
 function setupAiAutoPlay() {
+    if (!aiAutoPlayEventsBound && window.ModuleHooks) {
+        window.ModuleHooks.registerHook('game:allowModalMove', function () {
+            return autoPlayStatus.running && !autoPlayStatus.paused;
+        });
+        window.ModuleHooks.on('game:pause', pauseAutoPlayForGame);
+        window.ModuleHooks.on('game:resume', resumeAutoPlayForGame);
+        window.ModuleHooks.on('game:init', stopAutoPlay);
+        window.ModuleHooks.on('game:restart', resumeAutoPlayForGame);
+        window.ModuleHooks.on('settings:reset', resetAutoPlaySettings);
+        aiAutoPlayEventsBound = true;
+    }
     syncAiAutoPlaySettingToggles();
     if (aiAutoPlayDomBound) return;
     const toggleButton = document.getElementById('auto-play-toggle-button');

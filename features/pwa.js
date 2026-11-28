@@ -1,5 +1,5 @@
 (function () {
-    const PWA_VERSION = '1.0';
+    const PWA_VERSION = '1.1';
     const manifests = {
         zh: './manifest/manifest.webmanifest',
         en: './manifest/manifest.en.webmanifest',
@@ -23,11 +23,17 @@
         link.href = manifests[language];
         activeLanguage = language;
     }
-    applyManifest(resolveLanguage());
-    new MutationObserver(function () {
+    const isFileProtocol = location.protocol === 'file:';
+    if (isFileProtocol) {
+        const link = document.getElementById('app-manifest');
+        if (link) link.removeAttribute('href');
+    } else {
         applyManifest(resolveLanguage());
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+        new MutationObserver(function () {
+            applyManifest(resolveLanguage());
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
+    if (isFileProtocol || !('serviceWorker' in navigator) || !window.isSecureContext) return;
     window.addEventListener('load', function () {
         navigator.serviceWorker.register('./sw.js').catch(function (error) {
             console.warn('Service Worker registration failed:', error);

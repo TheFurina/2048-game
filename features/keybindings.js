@@ -1,4 +1,4 @@
-const keybindingsVersion = '1.3';
+const keybindingsVersion = '1.4';
 window.keybindingsVersion = keybindingsVersion;
 const keybindingsDomTemplates = {"#module-dom-root": "        <div id=\"keybindings-modal\" data-no-autofocus=\"true\" class=\"fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden\" role=\"dialog\" aria-labelledby=\"keybindings-modal-title\" aria-modal=\"true\">\n            <div class=\"bg-gray-50 dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl transform transition-all duration-300 scale-95 opacity-0\">\n                <h2 id=\"keybindings-modal-title\" class=\"text-2xl font-bold text-secondary dark:text-dark-text mb-4\" data-i18n=\"keybindingsSettings\"></h2>\n                <div id=\"keybindings-list\" class=\"space-y-1 text-left\"></div>\n                <p class=\"text-xs text-secondary/60 dark:text-dark-muted mt-3\" data-i18n=\"keybindingsTip\"></p>\n                <div class=\"flex justify-center gap-2 mt-6\">\n                    <button id=\"reset-keybindings-button\" class=\"px-6 py-2 text-gray-600 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 dark:text-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-md text-sm transition-colors flex items-center justify-center gap-2 min-w-[80px]\"><i class=\"fa-solid fa-rotate-right\"></i><span data-i18n=\"resetToDefault\"></span></button>\n                    <button id=\"close-keybindings-button\" class=\"px-6 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-sm transition-colors flex items-center justify-center gap-2 w-[100px]\"><i class=\"fa-solid fa-check\"></i><span data-i18n=\"done\"></span></button>\n                </div>\n                <button id=\"close-keybindings-x\" class=\"text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white\" title=\"关闭\">\n                    <i class=\"fa-solid fa-times\"></i>\n                </button>\n            </div>\n        </div>", "#settings-module-operations": "                            <button id=\"keybindings-button\" class=\"flex items-center justify-between w-full px-4 py-3 text-gray-700 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition-all duration-200 rounded-lg\">\n                                <span class=\"flex items-center\">\n                                    <i class=\"fa-solid fa-keyboard w-5 mr-2\"></i>\n                                    <span data-i18n=\"keybindingsSettings\"></span>\n                                </span>\n                                <i class=\"fa-solid fa-chevron-right text-xs\"></i>\n                            </button>"};
 const defaultKeyBindings = {
@@ -38,7 +38,10 @@ function getKeybindingsI18n() {
 }
 function loadKeyBindings() {
     try {
-        const saved = JSON.parse(localStorage.getItem('2048-setting-keybindings'));
+        const stored = window.StorageSchema && typeof window.StorageSchema.read === 'function'
+            ? window.StorageSchema.read('2048-setting-keybindings')
+            : { ok: true, data: JSON.parse(localStorage.getItem('2048-setting-keybindings')) };
+        const saved = stored.ok ? stored.data : null;
         if (saved) {
             Object.keys(defaultKeyBindings).forEach(action => {
                 if (typeof saved[action] === 'string') {
@@ -49,6 +52,10 @@ function loadKeyBindings() {
     } catch (e) {}
 }
 function saveKeyBindings() {
+    if (window.StorageSchema && typeof window.StorageSchema.write === 'function') {
+        window.StorageSchema.write('2048-setting-keybindings', keyBindings);
+        return;
+    }
     localStorage.setItem('2048-setting-keybindings', JSON.stringify(keyBindings));
 }
 function formatKeyName(k) {
@@ -237,6 +244,16 @@ function initKeybindings() {
     bindKeybindingsUi();
 }
 loadKeyBindings();
+if (window.ModuleHooks) {
+    window.ModuleHooks.registerHook('input:isCapturing', function () {
+        return !!activeKeyCaptureHandler;
+    });
+    window.ModuleHooks.registerHook('input:resolve', function (ctx) {
+        const key = ctx && ctx.key ? ctx.key : '';
+        return resolveAction(key);
+    });
+    window.ModuleHooks.on('settings:reset', resetKeyBindings);
+}
 window.keybindings = {
     version: keybindingsVersion,
     domTemplates: keybindingsDomTemplates,

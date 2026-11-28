@@ -1,4 +1,4 @@
-const fullscreenModeVersion = '0.9';
+const fullscreenModeVersion = '0.10';
 window.fullscreenModeVersion = fullscreenModeVersion;
 let isFullscreenMode = false;
 let fullscreenDomBound = false;
@@ -11,6 +11,7 @@ const FULLSCREEN_HIDDEN_ELEMENTS = [
     { selector: '#game-touch-area' },
     { selector: '#ai-analysis-button' },
     { selector: '#fullscreen-button' },
+    { selector: '#fullscreen-button-wrapper' },
     { selector: '#game-title' },
     { selector: '#game-header p' },
     { selector: '#mode-description', query: 'parentElement' }
@@ -264,7 +265,15 @@ function setupFullscreenMode() {
     fullscreenButton.className = 'bg-primary dark:bg-dark-primary hover:bg-primary/90 text-white w-12 h-12 round-action-button rounded-full shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center justify-center';
     fullscreenButton.innerHTML = '<i class="fa-solid fa-expand dark:text-[#282828]"></i>';
     fullscreenButton.addEventListener('click', toggleFullscreenMode);
-    buttonGroup.appendChild(fullscreenButton);
+    const fullscreenWrapper = document.createElement('div');
+    fullscreenWrapper.id = 'fullscreen-button-wrapper';
+    fullscreenWrapper.className = 'relative flex-shrink-0';
+    fullscreenWrapper.appendChild(fullscreenButton);
+    const fullscreenBetaBadge = document.createElement('span');
+    fullscreenBetaBadge.className = 'absolute top-0 right-0 w-4 h-4 flex items-center justify-center text-[9px] leading-none bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-full font-semibold shadow-sm border border-white/80 dark:border-dark-surface pointer-events-none';
+    fullscreenBetaBadge.textContent = 'β';
+    fullscreenWrapper.appendChild(fullscreenBetaBadge);
+    buttonGroup.appendChild(fullscreenWrapper);
     buttonGroup.appendChild(aiAnalysisButton);
     buttonContainer.appendChild(buttonGroup);
     addFullscreenStyles();
@@ -399,6 +408,12 @@ function initFullscreenMode() {
         console.warn('Fullscreen mode module loading failed:', error);
         window.fullscreenModeModuleLoaded = false;
     }
+}
+if (window.ModuleHooks) {
+    window.ModuleHooks.registerHook('fullscreen:showRotateHint', function () {
+        showRotateHint();
+        return true;
+    });
 }
 window.fullscreenMode = {
     version: fullscreenModeVersion,

@@ -1,8 +1,8 @@
-const customPageTitleVersion = '1.0';
+const customPageTitleVersion = '1.1';
 window.customPageTitleVersion = customPageTitleVersion;
 const customPageTitleDomTemplates = {
     '#settings-module-appearance': `
-        <div class="flex flex-col gap-2 mt-3 mb-2 px-2 pt-3 border-t border-gray-200 dark:border-gray-700 text-left">
+        <div class="flex flex-col gap-2 mb-2 px-2 text-left">
             <div class="flex items-center">
                 <label for="custom-page-title-input" class="text-gray-700 dark:text-dark-muted" data-i18n="customPageTitle"></label>
                 <div class="relative ml-2 flex items-center group">
@@ -62,6 +62,12 @@ const customPageTitleDomTemplates = {
             localStorage.removeItem(storageKey);
         } catch (e) {}
         sync();
+    }
+    if (window.ModuleHooks) {
+        window.ModuleHooks.registerHook('title:compose', function (defaultTitle, ctx) {
+            return getTitle(defaultTitle, ctx);
+        });
+        window.ModuleHooks.on('settings:reset', reset);
     }
     window.customPageTitle = {
         getTitle: getTitle,

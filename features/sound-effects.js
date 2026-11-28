@@ -1,4 +1,4 @@
-const soundEffectsVersion = '1.0';
+const soundEffectsVersion = '1.1';
 window.soundEffectsVersion = soundEffectsVersion;
 if (window.i18n && typeof window.i18n.registerModule === 'function') {
     window.i18n.registerModule('sound');
@@ -242,8 +242,7 @@ function soundSectionTemplate() {
         soundRowTemplate('win', 'soundWin'),
         soundRowTemplate('loss', 'soundLoss')
     ].join('');
-    return `<h3 class="text-base font-semibold text-secondary mb-2 text-left category-title flex items-center"><i class="fa-solid fa-volume-high mr-2"></i><span data-i18n="soundSectionTitle"></span></h3>
-    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 py-3 px-2 shadow-sm">
+    return `<div id="sound-settings-section" data-divider-group class="text-left">
         <div id="sound-toggle-row" class="flex flex-wrap items-center justify-between gap-2 px-2">
             <span class="text-gray-700 dark:text-dark-muted" data-i18n="soundEffects"></span>
             <label class="relative inline-flex items-center cursor-pointer">
@@ -251,8 +250,7 @@ function soundSectionTemplate() {
                 <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg"></div>
             </label>
         </div>
-        <div id="sound-divider" class="border-b border-gray-200 dark:border-gray-700 my-3 mx-2 hidden"></div>
-        <div id="sound-details" class="space-y-2 collapsed">
+        <div id="sound-details" data-divider="none" class="space-y-2 collapsed">
             <div class="flex flex-wrap items-center justify-between gap-2 px-2">
                 <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="soundVolume"></span>
                 <div class="flex items-center gap-2">
@@ -261,38 +259,61 @@ function soundSectionTemplate() {
                 </div>
             </div>
             ${rows}
-            <p class="text-xs text-gray-500 dark:text-dark-muted px-2 pt-1" data-i18n="soundCustomHint"></p>
+        </div>
+        <div class="vibration-toggle-container flex flex-wrap items-center justify-between gap-2 mb-2 px-2">
+            <div class="flex items-center">
+                <span class="text-gray-700 dark:text-dark-muted" data-i18n="vibration"></span>
+                <div id="vibration-warning-container" class="relative ml-2 flex items-center group hidden">
+                    <span id="vibration-warning-icon" class="text-yellow-500 transition-opacity duration-300 cursor-help">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </span>
+                    <span id="vibration-warning-text" class="text-yellow-500 text-xs ml-1 transition-opacity duration-300" data-i18n="notAvailable"></span>
+                    <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-48 bg-gray-800 text-white text-xs p-2 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
+                        <span data-i18n="vibrationWarning"></span>
+                    </div>
+                </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="vibration-toggle" class="sr-only peer" checked title="振动反馈">
+                <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg"></div>
+            </label>
+        </div>
+        <div id="vibration-details" data-divider="none" class="ml-6 mt-1 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2">
+                <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="mergeVibration"></span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="vibration-merge" class="sr-only peer" checked title="合并振动">
+                    <div class="w-9 h-5 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300"></div>
+                </label>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2">
+                <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="winVibration"></span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="vibration-win" class="sr-only peer" checked title="获胜振动">
+                    <div class="w-9 h-5 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300"></div>
+                </label>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2">
+                <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="lossVibration"></span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="vibration-loss" class="sr-only peer" checked title="失败振动">
+                    <div class="w-9 h-5 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300"></div>
+                </label>
+            </div>
         </div>
     </div>`;
 }
 function ensureSoundSection() {
-    if (document.getElementById('sound-settings-category')) return true;
-    const modal = document.getElementById('settings-modal');
-    if (!modal) return false;
-    const container = modal.querySelector('.flex.flex-col.gap-3');
-    if (!container) return false;
-    const section = document.createElement('div');
-    section.className = 'setting-category';
-    section.id = 'sound-settings-category';
-    section.innerHTML = soundSectionTemplate();
-    const dataMount = document.getElementById('settings-module-data');
-    const dataSection = dataMount ? dataMount.closest('.setting-category') : null;
-    const versionInfo = document.getElementById('version-info');
-    if (dataSection && dataSection.parentNode === container) {
-        container.insertBefore(section, dataSection);
-    } else if (versionInfo && versionInfo.parentNode === container) {
-        container.insertBefore(section, versionInfo);
-    } else {
-        container.appendChild(section);
-    }
+    const mount = document.getElementById('settings-module-sound');
+    if (!mount) return false;
+    if (document.getElementById('sound-settings-section')) return true;
+    mount.insertAdjacentHTML('beforeend', soundSectionTemplate());
     return true;
 }
 function updateSoundDetailsVisibility() {
     const details = document.getElementById('sound-details');
     if (!details || !soundSettings) return;
     details.classList.toggle('collapsed', !soundSettings.enabled);
-    const divider = document.getElementById('sound-divider');
-    if (divider) divider.classList.toggle('hidden', !soundSettings.enabled);
     const toggleRow = document.getElementById('sound-toggle-row');
     if (toggleRow) toggleRow.classList.toggle('mb-2', soundSettings.enabled);
 }
@@ -465,3 +486,10 @@ window.soundEffects = {
     }
 };
 window.soundEffectsModuleLoaded = true;
+if (window.ModuleHooks) {
+    window.ModuleHooks.on('game:move', function () { playSound('move'); });
+    window.ModuleHooks.on('game:merge', function () { playSound('merge'); });
+    window.ModuleHooks.on('game:win', function () { playSound('win'); });
+    window.ModuleHooks.on('game:loss', function () { playSound('loss'); });
+    window.ModuleHooks.on('settings:reset', resetSoundEffects);
+}

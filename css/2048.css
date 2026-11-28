@@ -1,4 +1,4 @@
-:root { --css-version: 1.11; }
+:root { --css-version: 1.12; }
 body.modal-scroll-lock {
     overflow: hidden;
 }
@@ -600,6 +600,18 @@ body.modal-scroll-lock {
 [role="dialog"] > div::-webkit-scrollbar-corner,
 [role="dialog"] > div > [class*="overflow-y-auto"]::-webkit-scrollbar-corner {
     background: transparent;
+}
+.modal-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+.dark .modal-header {
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+[role="dialog"][data-modal-layout="none"] .modal-header {
+    border-bottom-color: transparent;
+}
+[role="dialog"][data-modal-divider="none"] .modal-header {
+    border-bottom: none;
 }
 .dark [role="dialog"] > div::-webkit-scrollbar-thumb,
 .dark [role="dialog"] > div > [class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
@@ -1299,4 +1311,20 @@ html.dark .score-addition {
     outline: 2px solid #faa31b;
     outline-offset: 2px;
     border-radius: 6px;
+}
+#settings-modal .setting-category > div {
+    padding: 12px 8px;
+}
+#settings-modal .setting-category > div > .setting-divider,
+#settings-modal [id^="settings-module-"] > .setting-divider,
+#settings-modal .module-dom > .setting-divider,
+#settings-modal [data-divider-group] > .setting-divider {
+    margin: 12px 8px;
+}
+#settings-modal .setting-category > div > :not(.setting-divider):not([data-divider="none"]),
+#settings-modal [id^="settings-module-"] > :not(.setting-divider):not([data-divider="none"]),
+#settings-modal .module-dom > :not(.setting-divider):not([data-divider="none"]),
+#settings-modal [data-divider-group] > :not(.setting-divider):not([data-divider="none"]) {
+    margin-top: 0;
+    margin-bottom: 0;
 }

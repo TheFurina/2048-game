@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="icon" href="./favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
     <meta name="theme-color" content="#faa31b">
-    <link id="app-manifest" rel="manifest" href="./manifest/manifest.webmanifest">
+    <link id="app-manifest" rel="manifest">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <script src="./features/pwa.js"></script>
     <title>2048 Game</title>
@@ -184,8 +184,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet" crossorigin="anonymous">
     <script src="./features/module-loader.js"></script>
+    <script src="./features/module-events.js"></script>
     <script>
-        const gameVersion = '3.4.0';
+        const gameVersion = '3.5.0-pre.1';
         window.gameVersion = gameVersion;
         function loadCssVersion() {
             try {
@@ -354,41 +355,23 @@
     </script>
     <script>
         (function () {
-            window.__resolveLoadingTheme = function () {
-                var theme = 'auto';
-                var palette = 'auto';
-                try {
-                    theme = localStorage.getItem('2048-setting-theme') || 'auto';
-                    palette = localStorage.getItem('2048-setting-custom-theme-palette') || 'auto';
-                } catch (e) {}
-                var prefersDark = false;
-                try {
-                    prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                } catch (e) {}
-                var isDark = theme === 'dark' || (theme !== 'custom' && theme !== 'light' && prefersDark);
-                var colors = isDark
-                    ? { bg: '#121212', title: '#e0e0e0', detail: '#9e9e9e', primary: '#ffb74d' }
-                    : { bg: '#faf8ef', title: '#8f7a66', detail: '#8f7a66', primary: '#faa31b' };
-                if (theme === 'custom') {
-                    if (palette === 'dark') isDark = true;
-                    else if (palette === 'light') isDark = false;
-                    else isDark = prefersDark;
-                    var data = null;
+            if (typeof window.__resolveLoadingTheme !== 'function') {
+                window.__resolveLoadingTheme = function () {
+                    var theme = 'auto';
                     try {
-                        data = JSON.parse(localStorage.getItem('2048-setting-custom-theme') || 'null');
+                        theme = localStorage.getItem('2048-setting-theme') || 'auto';
                     } catch (e) {}
-                    var values = data ? (isDark ? (data.dark || data.light) : (data.light || data.dark)) : null;
-                    if (values) {
-                        colors = {
-                            bg: values.bgColor || colors.bg,
-                            title: values.secondaryColor || colors.title,
-                            detail: values.secondaryColor || colors.detail,
-                            primary: values.primaryColor || colors.primary
-                        };
-                    }
-                }
-                return { dark: isDark, colors: colors };
-            };
+                    var prefersDark = false;
+                    try {
+                        prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    } catch (e) {}
+                    var isDark = theme === 'dark' || (theme !== 'light' && prefersDark);
+                    var colors = isDark
+                        ? { bg: '#121212', title: '#e0e0e0', detail: '#9e9e9e', primary: '#ffb74d' }
+                        : { bg: '#faf8ef', title: '#8f7a66', detail: '#8f7a66', primary: '#faa31b' };
+                    return { dark: isDark, colors: colors };
+                };
+            }
             window.__applyLoadingTheme = function () {
                 var resolved = window.__resolveLoadingTheme();
                 if (resolved.dark) document.documentElement.classList.add('dark');
@@ -410,6 +393,7 @@
             window.__getEssentialAssetsMissing = function () {
                 var missing = [];
                 if (!window.moduleLoaderModuleLoaded || typeof window.ModuleLoader === 'undefined') missing.push('features/module-loader.js');
+                 if (!window.moduleEventsModuleLoaded || typeof window.ModuleHooks === 'undefined') missing.push('features/module-events.js');
                 if (!window.modulesReadyPromise || typeof window.modulesReadyPromise.then !== 'function') missing.push('features/module-bridge.js');
                 var cssVersion = '';
                 try {
@@ -557,24 +541,21 @@
             <div class="tile-container" id="tile-container"></div>
         </div>
         <div id="game-touch-area" class="mt-4 h-5 bg-transparent"></div>
-        <div id="game-message" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="game-message-title" aria-modal="true">
+        <div id="game-message" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="game-message-title" aria-modal="true" data-modal-layout="none">
             <div class="bg-white dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl transform transition-all duration-300 ease-in-out scale-95 opacity-0">
                 <h2 id="game-message-title" class="text-2xl font-bold text-secondary dark:text-dark-text mb-4" data-i18n="gameWon"></h2>
                 <p id="game-message-text" class="text-secondary/80 mb-6" data-i18n="gameWonText"></p>
-                <div class="flex flex-col gap-3">
+                <div id="game-message-actions" class="flex flex-col gap-3">
                     <button id="game-message-continue-button" class="hidden bg-secondary hover:bg-secondary/90 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-secondary/50">
                         <i class="fa-solid fa-infinity mr-2"></i><span data-i18n="continueGame"></span>
                     </button>
                     <button id="game-message-button" class="bg-primary hover:bg-primary/90 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50">
                         <i class="fa-solid fa-refresh mr-2"></i><span data-i18n="tryAgain"></span>
                     </button>
-                    <button id="game-message-share-button" class="hidden self-center text-primary hover:text-primary/80 focus:outline-none text-sm disabled:opacity-60 disabled:cursor-not-allowed">
-                        <i class="fa-solid fa-share-nodes mr-1"></i><span data-i18n="shareVictory"></span>
-                    </button>
                 </div>
             </div>
         </div>
-        <div id="pause-menu" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="pause-menu-title" aria-modal="true">
+        <div id="pause-menu" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="pause-menu-title" aria-modal="true" data-modal-layout="none">
             <div class="bg-white dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl transform transition-all duration-300 ease-in-out scale-95 opacity-0">
                 <h2 id="pause-menu-title" class="text-2xl font-bold text-secondary dark:text-dark-text mb-4" data-i18n="gamePaused"></h2>
                 <div class="flex flex-col gap-4">
@@ -592,13 +573,19 @@
                 </div>
             </div>
         </div>
-        <div id="settings-modal" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="settings-modal-title" aria-modal="true">
-            <div class="bg-gray-50 dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl transform transition-all duration-300 scale-95 opacity-0">
-                <h2 id="settings-modal-title" class="text-2xl font-bold text-secondary dark:text-dark-text mb-4"></h2>
+        <div id="settings-modal" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="settings-modal-title" aria-modal="true" data-modal-layout="manual">
+            <div class="bg-gray-50 dark:bg-dark-surface rounded-lg p-0 max-w-md w-full max-h-[90vh] overflow-hidden flex flex-col text-center shadow-xl transform transition-all duration-300 scale-95 opacity-0">
+                <div class="modal-header flex items-center justify-between gap-2 px-6 py-4 text-left">
+                    <h2 id="settings-modal-title" class="text-2xl font-bold text-secondary dark:text-dark-text"></h2>
+                    <button id="close-settings-button" class="text-secondary/60 hover:text-secondary focus:outline-none text-xl dark:text-dark-muted dark:hover:text-white" title="关闭设置">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-6">
                 <div class="flex flex-col gap-3">
-                    <div class="setting-category">
+                    <div class="setting-category" data-settings-order="0">
                         <h3 class="text-base font-semibold text-secondary mb-2 text-left category-title flex items-center">
-                            <i class="fa-solid fa-gauge-high mr-2"></i><span data-i18n="gamePerformance"></span>
+                            <i class="fa-solid fa-gamepad mr-2"></i><span data-i18n="gameAndAnimation"></span>
                         </h3>
                         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 py-3 px-2 shadow-sm">
                             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-2">
@@ -608,49 +595,6 @@
                                     <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg"></div>
                                 </label>
                             </div>
-                            <div class="border-b border-gray-200 dark:border-gray-700 my-3 mx-2"></div>
-                            <div class="vibration-toggle-container flex flex-wrap items-center justify-between gap-2 mb-2 px-2">
-                                <div class="flex items-center">
-                                    <span class="text-gray-700 dark:text-dark-muted" data-i18n="vibration"></span>
-                                    <div id="vibration-warning-container" class="relative ml-2 flex items-center group hidden">
-                                        <span id="vibration-warning-icon" class="text-yellow-500 transition-opacity duration-300 cursor-help">
-                                            <i class="fa-solid fa-circle-exclamation"></i>
-                                        </span>
-                                        <span id="vibration-warning-text" class="text-yellow-500 text-xs ml-1 transition-opacity duration-300" data-i18n="notAvailable"></span>
-                                        <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-48 bg-gray-800 text-white text-xs p-2 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
-                                            <span data-i18n="vibrationWarning"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <label class="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" id="vibration-toggle" class="sr-only peer" checked title="振动反馈">
-                                    <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg"></div>
-                                </label>
-                            </div>
-                            <div id="vibration-details" class="ml-6 mt-1 space-y-2">
-                                <div class="flex flex-wrap items-center justify-between gap-2 px-2">
-                                    <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="mergeVibration"></span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" id="vibration-merge" class="sr-only peer" checked title="合并振动">
-                                        <div class="w-9 h-5 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300"></div>
-                                    </label>
-                                </div>
-                                <div class="flex flex-wrap items-center justify-between gap-2 px-2">
-                                    <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="winVibration"></span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" id="vibration-win" class="sr-only peer" checked title="获胜振动">
-                                        <div class="w-9 h-5 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300"></div>
-                                    </label>
-                                </div>
-                                <div class="flex flex-wrap items-center justify-between gap-2 px-2">
-                                    <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="lossVibration"></span>
-                                    <label class="relative inline-flex items-center cursor-pointer">
-                                        <input type="checkbox" id="vibration-loss" class="sr-only peer" checked title="失败振动">
-                                        <div class="w-9 h-5 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300"></div>
-                                    </label>
-                                </div>
-                            </div>
-                            <div class="border-b border-gray-200 dark:border-gray-700 my-3 mx-2"></div>
                             <div class="flex flex-wrap items-center justify-between gap-2 px-2">
                                 <span class="text-gray-700 dark:text-dark-muted" data-i18n="tileAnimation"></span>
                                 <label class="relative inline-flex items-center cursor-pointer">
@@ -658,7 +602,7 @@
                                     <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg"></div>
                                 </label>
                             </div>
-                            <div id="animation-details" class="ml-6 mt-1 space-y-2">
+                            <div id="animation-details" data-divider="none" class="ml-6 mt-1 space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2 px-2">
                                     <span class="text-gray-600 dark:text-dark-muted text-sm" data-i18n="appearAnimation"></span>
                                     <label class="relative inline-flex items-center cursor-pointer">
@@ -681,7 +625,6 @@
                                     </label>
                                 </div>
                             </div>
-                            <div class="border-b border-gray-200 dark:border-gray-700 my-3 mx-2"></div>
                             <div class="flex flex-wrap items-center justify-between gap-2 px-2">
                                 <span class="text-gray-700 dark:text-dark-muted" data-i18n="scorePopAnimation"></span>
                                 <label class="relative inline-flex items-center cursor-pointer">
@@ -691,9 +634,9 @@
                             </div>
                         </div>
                     </div>
-                    <div class="setting-category">
+                    <div class="setting-category" data-settings-order="10">
                         <h3 class="text-base font-semibold text-secondary mb-2 text-left category-title flex items-center">
-                            <i class="fa-solid fa-paint-roller mr-2"></i><span data-i18n="appearance"></span>
+                            <i class="fa-solid fa-paint-roller mr-2"></i><span data-i18n="appearanceAndSound"></span>
                         </h3>
                         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 p-3 shadow-sm">
                             <div class="settings-select-row flex items-center justify-between mt-2 mb-2 px-2">
@@ -715,51 +658,25 @@
                                     <option value="dark">&#xf186; 深色</option>
                                 </select>
                             </div>
-                            <div id="tile-font-divider" class="border-b border-gray-200 dark:border-gray-700 my-3 mx-2"></div>
-                            <div class="tile-font-setting settings-select-row flex flex-wrap items-center justify-between gap-2 mt-2 mb-2 px-2">
-                                <div class="flex items-center gap-2">
-                                    <label for="tile-font-select" class="text-gray-700 dark:text-dark-muted" data-i18n="tileFont"></label>
-                                    <span id="tile-font-status" class="text-xs text-gray-500 dark:text-dark-muted leading-tight" role="status" aria-live="polite"></span>
-                                </div>
-                                <div class="custom-select relative w-full max-w-[180px]">
-                                    <div class="select-selected flex items-center justify-between px-3 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white rounded-md border border-gray-300 dark:border-gray-600 cursor-pointer transition-all duration-200 hover:border-primary/50">
-                                        <span><span data-i18n="tileFontInterDefault"></span></span>
-                                        <i class="fa fa-chevron-down text-xs ml-2 text-gray-500 dark:text-gray-400"></i>
-                                    </div>
-                                    <div class="select-items absolute mt-1 w-full bg-gray-100 dark:bg-gray-800 rounded-md shadow-lg border border-gray-300 dark:border-gray-600 z-20 max-h-0 opacity-0 overflow-y-auto transition-all duration-300 ease-in-out">
-                                        <div class="select-item px-3 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white cursor-pointer transition-colors" data-value="system"><span data-i18n="tileFontSystem"></span></div>
-                                        <div class="select-item px-3 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white cursor-pointer transition-colors" data-value="inter"><span data-i18n="tileFontInterDefault"></span></div>
-                                        <div class="select-item px-3 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white cursor-pointer transition-colors" data-value="nunito">Nunito</div>
-                                        <div class="select-item px-3 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white cursor-pointer transition-colors" data-value="press-start-2p">Press Start 2P</div>
-                                        <div class="select-item px-3 py-2 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-800 dark:text-white cursor-pointer transition-colors" data-value="jetbrains-mono">JetBrains Mono</div>
-                                    </div>
-                                </div>
-                                <select id="tile-font-select" style="display: none;">
-                                    <option value="system" data-i18n="tileFontSystem"></option>
-                                    <option value="inter" data-i18n="tileFontInterDefault"></option>
-                                    <option value="nunito">Nunito</option>
-                                    <option value="press-start-2p">Press Start 2P</option>
-                                    <option value="jetbrains-mono">JetBrains Mono</option>
-                                </select>
-                            </div>
                         </div>
                     </div>
-                    <div class="text-sm text-secondary/70 mt-4" id="version-info"></div>
+                    <div class="text-sm text-secondary/70 dark:text-dark-muted/70 mt-4" id="version-info"></div>
                     <button id="reset-settings-button" class="text-gray-500 hover:text-gray-700 focus:outline-none text-sm inline-block mx-auto">
                         <i class="fa-solid fa-rotate-right mr-1"></i><span></span>
-                    </button>
-                    <button id="close-settings-button" class="text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white" title="关闭设置">
-                        <i class="fa-solid fa-times"></i>
                     </button>
                     <div class="flex justify-end">
                         <a href="https://github.com/TheFurina/2048-game" class="text-primary hover:underline flex items-center gap-1 text-xs" target="_blank"><i class="fa-brands fa-github"></i> <span data-i18n="github"></span></a>
                     </div>
                 </div>
+                </div>
             </div>
         </div>
-        <div id="custom-grid-modal" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="custom-grid-modal-title" aria-modal="true">
-            <div class="bg-white dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl transform transition-all duration-300 ease-in-out scale-95 opacity-0">
-                <h2 id="custom-grid-modal-title" class="text-2xl font-bold text-secondary dark:text-dark-text mb-4"></h2>
+        <div id="custom-grid-modal" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="custom-grid-modal-title" aria-modal="true" data-modal-layout="manual">
+            <div class="bg-white dark:bg-dark-surface rounded-lg p-0 max-w-md w-full max-h-[90vh] overflow-hidden flex flex-col text-center shadow-xl transform transition-all duration-300 ease-in-out scale-95 opacity-0">
+                <div class="modal-header flex items-center justify-between gap-2 px-6 py-4 text-left">
+                    <h2 id="custom-grid-modal-title" class="text-2xl font-bold text-secondary dark:text-dark-text"></h2>
+                </div>
+                <div class="flex-1 overflow-y-auto p-6">
                 <div class="mb-4">
                     <label for="grid-size-input" class="block text-sm font-medium text-gray-700 dark:text-dark-muted mb-2"></label>
                     <div class="flex items-center justify-center gap-2">
@@ -781,6 +698,7 @@
                     <button id="cancel-custom-grid" class="px-4 py-2 bg-gray-300 dark:bg-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600 text-gray-800 dark:text-white rounded-md transition-all duration-200 flex-1 sm:flex-none sm:min-w-[120px]">
                         <i class="fa-solid fa-times mr-1"></i><span data-i18n="cancel"></span>
                     </button>
+                </div>
                 </div>
             </div>
         </div>
@@ -818,6 +736,13 @@
             touchEndY: 0
         };
         window.settingsManager.loadTo(gameState);
+        const moduleHooks = window.ModuleHooks || {
+            emit: function () {},
+            on: function () { return function () {}; },
+            invokeHook: function (name, ctx, fallback) { return fallback; },
+            reduce: function (name, value) { return value; },
+            getLast: function () { return undefined; }
+        };
         let lastFocusedElement = null;
         const focusableElements = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
         let isDebugMode = false;
@@ -914,8 +839,7 @@
         Object.defineProperty(window, 'rotatehint', {
             get: function() {
                 if (isDebugMode) {
-                    if (typeof window.showRotateHint === 'function') {
-                        window.showRotateHint();
+                    if (moduleHooks.invokeHook('fullscreen:showRotateHint', {}, false) === true) {
                         console.log('Rotate hint shown');
                         return 'Rotate hint shown';
                     } else {
@@ -1061,7 +985,7 @@
         }
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
-            if (window.keybindings && typeof window.keybindings.isCapturing === 'function' && window.keybindings.isCapturing()) return;
+            if (moduleHooks.invokeHook('input:isCapturing', {}, false) === true) return;
             const activeElement = document.activeElement;
             if (activeElement && activeElement.classList && activeElement.classList.contains('select-selected')) return;
             if (!closeTopModal()) return;
@@ -1134,8 +1058,8 @@
                 modal.classList.remove('hidden');
                 addOpenModal(modalId);
                 setTimeout(() => {
-                    modal.querySelector('div').classList.remove('scale-95', 'opacity-0');
-                    modal.querySelector('div').classList.add('scale-100', 'opacity-100');
+                    modal.firstElementChild.classList.remove('scale-95', 'opacity-0');
+                    modal.firstElementChild.classList.add('scale-100', 'opacity-100');
                     const focusable = modal.querySelectorAll(focusableElements);
                     if (focusable.length > 0 && !modal.dataset.noAutofocus) {
                         focusable[0].focus();
@@ -1149,8 +1073,8 @@
             if (modal) {
                 removeOpenModal(modalId);
                 modal.classList.add('modal-backdrop-fade-out');
-                modal.querySelector('div').classList.remove('scale-100', 'opacity-100');
-                modal.querySelector('div').classList.add('scale-95', 'opacity-0');
+                modal.firstElementChild.classList.remove('scale-100', 'opacity-100');
+                modal.firstElementChild.classList.add('scale-95', 'opacity-0');
                 setTimeout(() => {
                     modal.classList.add('hidden');
                     modal.classList.remove('modal-backdrop-fade-out');
@@ -1258,17 +1182,15 @@
             segments.push(`${difficulty} ${grid}`);
             segments.push(`${i18n.t('score')} ${gameState.score}`);
             const defaultTitle = segments.join(' · ');
-            document.title = window.customPageTitle && typeof window.customPageTitle.getTitle === 'function'
-                ? window.customPageTitle.getTitle(defaultTitle, {
-                    pageTitle: pageTitle,
-                    mode: mode,
-                    difficulty: difficulty,
-                    gridRows: gameState.gridRows,
-                    gridCols: gameState.gridCols,
-                    grid: grid,
-                    score: gameState.score
-                })
-                : defaultTitle;
+            document.title = moduleHooks.reduce('title:compose', defaultTitle, {
+                pageTitle: pageTitle,
+                mode: mode,
+                difficulty: difficulty,
+                gridRows: gameState.gridRows,
+                gridCols: gameState.gridCols,
+                grid: grid,
+                score: gameState.score
+            });
         }
         function createEmptyGrid() {
             const grid = [];
@@ -1564,7 +1486,8 @@
         }
         function move(direction) {
             const modalOpen = typeof window.isBlockingModuleModalOpen === 'function' ? window.isBlockingModuleModalOpen() : false;
-            if (gameState.isPaused || gameState.gameOver || !elements.gameMessage.classList.contains('hidden') || (modalOpen && !window.autoPlayActive)) return false;
+            const allowModalMove = modalOpen && moduleHooks.invokeHook('game:allowModalMove', {}, false) === true;
+            if (gameState.isPaused || gameState.gameOver || !elements.gameMessage.classList.contains('hidden') || (modalOpen && !allowModalMove)) return false;
             if (moveInProgress) return false;
             moveInProgress = true;
             let moved = false;
@@ -1669,7 +1592,7 @@
                     break;
             }
             if (moved) {
-                if (window.soundEffects && typeof window.soundEffects.play === 'function') window.soundEffects.play('move');
+                moduleHooks.emit('game:move', { direction: direction });
                 saveHistory(historySnapshot);
                 const skipTileSpawn = shouldSkipTileSpawn();
                 if (gameState.tileAnimationEnabled) {
@@ -1773,7 +1696,7 @@
                     targetTile.mergedAnimation = true;
                     targetTile.mergedFrom = [sourceTile];
                     vibrate(50, 'merge');
-                    if (window.soundEffects && typeof window.soundEffects.play === 'function') window.soundEffects.play('merge');
+                    moduleHooks.emit('game:merge', { value: targetTile.value });
                 }
             });
         }
@@ -1831,7 +1754,7 @@
                 if (!gameState.isEndlessMode) {
                     showGameMessage("gameWon", "gameWonText");
                     vibrate([100, 50, 100], 'win');
-                    if (window.soundEffects && typeof window.soundEffects.play === 'function') window.soundEffects.play('win');
+                    moduleHooks.emit('game:win');
                 }
                 return true;
             }
@@ -1844,7 +1767,7 @@
             gameState.gameOver = true;
             showGameMessage("gameOver", "gameOverText");
             vibrate([50, 50, 50, 50, 50], 'loss');
-            if (window.soundEffects && typeof window.soundEffects.play === 'function') window.soundEffects.play('loss');
+            moduleHooks.emit('game:loss');
             return true;
         }
         let gameMessageHideTimer = null;
@@ -1856,9 +1779,11 @@
             elements.gameMessageTitle.textContent = i18n.t(title);
             elements.gameMessageText.textContent = i18n.t(text);
             elements.gameMessageContinueButton.classList.toggle('hidden', !(title === 'gameWon' && gameState.gameWon && !gameState.isEndlessMode));
-            if (window.shareVictory && typeof window.shareVictory.setVisible === 'function') {
-                window.shareVictory.setVisible(title === 'gameWon');
-            }
+            moduleHooks.emit('game:message', {
+                title: title,
+                visible: true,
+                shareVisible: title === 'gameWon'
+            }, { retain: true });
             elements.gameMessage.classList.remove('modal-backdrop-fade-out');
             elements.gameMessage.classList.remove('hidden');
             addOpenModal('game-message');
@@ -1869,6 +1794,7 @@
             }, 10);
         }
         function hideGameMessage() {
+            moduleHooks.emit('game:message', { visible: false, shareVisible: false }, { retain: true });
             removeOpenModal('game-message');
             const messageBox = elements.gameMessage.querySelector('.bg-white');
             messageBox.classList.remove('scale-100');
@@ -1894,7 +1820,7 @@
                     clearTimeout(pauseHideTimer);
                     pauseHideTimer = null;
                 }
-                if (window.aiAutoPlay && window.aiAutoPlay.pauseForGame) window.aiAutoPlay.pauseForGame();
+                moduleHooks.emit('game:pause');
                 elements.pauseMenu.classList.remove('modal-backdrop-fade-out');
                 elements.pauseMenu.classList.remove('hidden');
                 addOpenModal('pause-menu');
@@ -1909,7 +1835,7 @@
                     elements.pauseMenu.addEventListener('keydown', handleModalKeyDown);
                 }, 10);
             } else {
-                if (window.aiAutoPlay && window.aiAutoPlay.resumeForGame) window.aiAutoPlay.resumeForGame();
+                moduleHooks.emit('game:resume');
                 const pauseBox = elements.pauseMenu.querySelector('.bg-white');
                 removeOpenModal('pause-menu');
                 pauseBox.classList.remove('scale-100');
@@ -2016,7 +1942,11 @@
                     difficulty: gameState.difficulty,
                     history: gameState.history
                 };
-                localStorage.setItem('2048-game-state', JSON.stringify(gameStateToSave));
+                if (window.StorageSchema && typeof window.StorageSchema.write === 'function') {
+                    window.StorageSchema.write('2048-game-state', gameStateToSave);
+                } else {
+                    localStorage.setItem('2048-game-state', JSON.stringify(gameStateToSave));
+                }
                 return true;
             } catch (error) {
                 console.error('Failed to save game state:', error);
@@ -2056,21 +1986,7 @@
         function resetAllSettings() {
             if (confirm(i18n.t('confirmReset'))) {
                 window.SettingStore.removeAll();
-                if (window.keybindings && typeof window.keybindings.reset === 'function') {
-                    window.keybindings.reset();
-                }
-                if (window.customTheme && typeof window.customTheme.resetAll === 'function') {
-                    window.customTheme.resetAll();
-                }
-                if (window.customPageTitle && typeof window.customPageTitle.reset === 'function') {
-                    window.customPageTitle.reset();
-                }
-                if (window.soundEffects && typeof window.soundEffects.reset === 'function') {
-                    window.soundEffects.reset();
-                }
-                if (window.tileFont && typeof window.tileFont.reset === 'function') {
-                    window.tileFont.reset();
-                }
+                moduleHooks.emit('settings:reset');
                 gameState.gpuAccelerationEnabled = true;
                 gameState.tileAnimationEnabled = true;
                 gameState.tileAppearAnimationEnabled = true;
@@ -2082,13 +1998,7 @@
                 gameState.vibrationWinEnabled = true;
                 gameState.vibrationLossEnabled = true;
                 gameState.difficulty = 'medium';
-                document.documentElement.classList.remove('dark');
-                if (window.themeMediaQueryListener) {
-                    window.themeMediaQueryListener.mediaQuery.removeEventListener('change', window.themeMediaQueryListener.handler);
-                    window.themeMediaQueryListener = null;
-                }
-                localStorage.setItem('2048-setting-theme', 'auto');
-                elements.themeToggle.value = 'auto';
+                applyThemeSetting('auto', {});
                 const selectedValue = document.querySelector('.select-selected span');
                 const selectOptions = document.querySelectorAll('.select-item');
                 if (selectedValue && selectOptions.length > 0) {
@@ -2108,9 +2018,6 @@
                 elements.tileMergeAnimation.checked = true;
                 if (elements.scorePopAnimation) {
                     elements.scorePopAnimation.checked = true;
-                }
-                if (window.aiAutoPlay && typeof window.aiAutoPlay.resetSettings === 'function') {
-                    window.aiAutoPlay.resetSettings();
                 }
                 const vibrationToggle = document.getElementById('vibration-toggle');
                 const vibrationMergeToggle = document.getElementById('vibration-merge');
@@ -2189,7 +2096,7 @@
                 const arrowMap = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right' };
                 let action = arrowMap[key];
                 if (!action && key === 'escape') action = 'pause';
-                if (!action) action = window.keybindings && typeof window.keybindings.resolveAction === 'function' ? window.keybindings.resolveAction(key) : null;
+                if (!action) action = moduleHooks.invokeHook('input:resolve', { key: key }, null);
                 if (!action) return;
                 if (e.ctrlKey || e.metaKey || e.altKey) {
                     if (action === 'undo' && (e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -2271,11 +2178,8 @@
                             }
                         }
                         break;
-                    case 'aiAnalyze':
-                    case 'aiAutoPlay':
-                        if (typeof window.runModuleAction === 'function') {
-                            window.runModuleAction(action, e);
-                        }
+                    default:
+                        moduleHooks.invokeHook('input:action', { action: action, event: e }, false);
                         break;
                 }
             }, { passive: false });
@@ -2499,6 +2403,82 @@
                 saveGameState();
             });
         }
+        function setupVibrationSettings() {
+            const vibrationToggle = document.getElementById('vibration-toggle');
+            const vibrationMergeToggle = document.getElementById('vibration-merge');
+            const vibrationWinToggle = document.getElementById('vibration-win');
+            const vibrationLossToggle = document.getElementById('vibration-loss');
+            if (!vibrationToggle || vibrationToggle.dataset.settingsBound === 'true') return;
+            vibrationToggle.dataset.settingsBound = 'true';
+            const vibrationDetails = document.getElementById('vibration-details');
+            vibrationToggle.checked = gameState.vibrationEnabled;
+            vibrationToggle.addEventListener('change', (e) => {
+                gameState.vibrationEnabled = e.target.checked;
+                window.settingsManager.save('vibration', gameState.vibrationEnabled);
+                if (e.target.checked) {
+                    vibrate(50, 'merge');
+                }
+                if (vibrationDetails) {
+                    if (!e.target.checked) {
+                        vibrationDetails.classList.add('collapsed');
+                        vibrationToggle.closest('.vibration-toggle-container').classList.remove('mb-2');
+                    } else {
+                        vibrationDetails.classList.remove('collapsed');
+                        vibrationToggle.closest('.vibration-toggle-container').classList.add('mb-2');
+                    }
+                }
+            });
+            if (vibrationDetails && !gameState.vibrationEnabled) {
+                vibrationDetails.classList.add('collapsed');
+                vibrationToggle.closest('.vibration-toggle-container').classList.remove('mb-2');
+            }
+            if (!navigator.vibrate || simulateNoVibration) {
+                vibrationToggle.disabled = true;
+                vibrationToggle.checked = false;
+                gameState.vibrationEnabled = false;
+                window.settingsManager.save('vibration', gameState.vibrationEnabled);
+                vibrationToggle.closest('.vibration-toggle-container').classList.add('opacity-50');
+                vibrationToggle.closest('.vibration-toggle-container').classList.remove('mb-2');
+                const vibrationWarningContainer = document.getElementById('vibration-warning-container');
+                if (vibrationWarningContainer) {
+                    vibrationWarningContainer.classList.remove('hidden');
+                }
+                if (vibrationDetails) {
+                    vibrationDetails.classList.add('opacity-50');
+                    vibrationDetails.classList.add('collapsed');
+                }
+            }
+            if (vibrationMergeToggle) {
+                vibrationMergeToggle.checked = gameState.vibrationMergeEnabled;
+                vibrationMergeToggle.addEventListener('change', (e) => {
+                    gameState.vibrationMergeEnabled = e.target.checked;
+                    window.settingsManager.save('vibration-merge', gameState.vibrationMergeEnabled);
+                });
+                if (!navigator.vibrate || simulateNoVibration) {
+                    vibrationMergeToggle.disabled = true;
+                }
+            }
+            if (vibrationWinToggle) {
+                vibrationWinToggle.checked = gameState.vibrationWinEnabled;
+                vibrationWinToggle.addEventListener('change', (e) => {
+                    gameState.vibrationWinEnabled = e.target.checked;
+                    window.settingsManager.save('vibration-win', gameState.vibrationWinEnabled);
+                });
+                if (!navigator.vibrate || simulateNoVibration) {
+                    vibrationWinToggle.disabled = true;
+                }
+            }
+            if (vibrationLossToggle) {
+                vibrationLossToggle.checked = gameState.vibrationLossEnabled;
+                vibrationLossToggle.addEventListener('change', (e) => {
+                    gameState.vibrationLossEnabled = e.target.checked;
+                    window.settingsManager.save('vibration-loss', gameState.vibrationLossEnabled);
+                });
+                if (!navigator.vibrate || simulateNoVibration) {
+                    vibrationLossToggle.disabled = true;
+                }
+            }
+        }
         function setupSettingsButtons() {
             elements.gameMessageContinueButton.addEventListener('click', () => {
                 gameState.isEndlessMode = true;
@@ -2519,7 +2499,7 @@
                 gameState.isPaused = false;
                 hideModal('pause-menu');
                 initGame(gameState.isEndlessMode, gameState.gridRows, gameState.gridCols);
-                if (window.aiAutoPlay && window.aiAutoPlay.resumeForGame) window.aiAutoPlay.resumeForGame();
+                moduleHooks.emit('game:restart');
             });
             elements.undoButton.addEventListener('click', undoMove);
             let isControlsCollapsed = false;
@@ -2553,9 +2533,11 @@
                 settingsModulesOpening = true;
                 window.ensureSettingsModules().then(() => {
                     settingsModulesOpening = false;
+                    setupVibrationSettings();
                     showModal('settings-modal');
                 }, () => {
                     settingsModulesOpening = false;
+                    setupVibrationSettings();
                     showModal('settings-modal');
                 });
             });
@@ -2610,82 +2592,6 @@
                     window.settingsManager.save('score-pop-animation', gameState.scorePopAnimationEnabled);
                 });
             }
-            const vibrationToggle = document.getElementById('vibration-toggle');
-            const vibrationMergeToggle = document.getElementById('vibration-merge');
-            const vibrationWinToggle = document.getElementById('vibration-win');
-            const vibrationLossToggle = document.getElementById('vibration-loss');
-            const vibrationDetails = document.getElementById('vibration-details');
-            if (vibrationToggle) {
-                vibrationToggle.checked = gameState.vibrationEnabled;
-                vibrationToggle.addEventListener('change', (e) => {
-                    gameState.vibrationEnabled = e.target.checked;
-                    window.settingsManager.save('vibration', gameState.vibrationEnabled);
-                    if (e.target.checked) {
-                        vibrate(50, 'merge');
-                    }
-                    if (vibrationDetails) {
-                        if (!e.target.checked) {
-                            vibrationDetails.classList.add('collapsed');
-                            vibrationToggle.closest('.vibration-toggle-container').classList.remove('mb-2');
-                        } else {
-                            vibrationDetails.classList.remove('collapsed');
-                            vibrationToggle.closest('.vibration-toggle-container').classList.add('mb-2');
-                        }
-                    }
-                });
-                if (vibrationDetails) {
-                    if (!gameState.vibrationEnabled) {
-                        vibrationDetails.classList.add('collapsed');
-                        vibrationToggle.closest('.vibration-toggle-container').classList.remove('mb-2');
-                    }
-                }
-                if (!navigator.vibrate || simulateNoVibration) {
-                    vibrationToggle.disabled = true;
-                    vibrationToggle.checked = false;
-                    gameState.vibrationEnabled = false;
-                    window.settingsManager.save('vibration', gameState.vibrationEnabled);
-                    vibrationToggle.closest('.vibration-toggle-container').classList.add('opacity-50');
-                    vibrationToggle.closest('.vibration-toggle-container').classList.remove('mb-2');
-                    const vibrationWarningContainer = document.getElementById('vibration-warning-container');
-                    if (vibrationWarningContainer) {
-                        vibrationWarningContainer.classList.remove('hidden');
-                    }
-                    if (vibrationDetails) {
-                        vibrationDetails.classList.add('opacity-50');
-                        vibrationDetails.classList.add('collapsed');
-                    }
-                }
-            }
-            if (vibrationMergeToggle) {
-                vibrationMergeToggle.checked = gameState.vibrationMergeEnabled;
-                vibrationMergeToggle.addEventListener('change', (e) => {
-                    gameState.vibrationMergeEnabled = e.target.checked;
-                    window.settingsManager.save('vibration-merge', gameState.vibrationMergeEnabled);
-                });
-                if (!navigator.vibrate || simulateNoVibration) {
-                    vibrationMergeToggle.disabled = true;
-                }
-            }
-            if (vibrationWinToggle) {
-                vibrationWinToggle.checked = gameState.vibrationWinEnabled;
-                vibrationWinToggle.addEventListener('change', (e) => {
-                    gameState.vibrationWinEnabled = e.target.checked;
-                    window.settingsManager.save('vibration-win', gameState.vibrationWinEnabled);
-                });
-                if (!navigator.vibrate || simulateNoVibration) {
-                    vibrationWinToggle.disabled = true;
-                }
-            }
-            if (vibrationLossToggle) {
-                vibrationLossToggle.checked = gameState.vibrationLossEnabled;
-                vibrationLossToggle.addEventListener('change', (e) => {
-                    gameState.vibrationLossEnabled = e.target.checked;
-                    window.settingsManager.save('vibration-loss', gameState.vibrationLossEnabled);
-                });
-                if (!navigator.vibrate || simulateNoVibration) {
-                    vibrationLossToggle.disabled = true;
-                }
-            }
             elements.resetSettingsButton.addEventListener('click', resetAllSettings);
         }
         function clearAutoThemeListener() {
@@ -2707,31 +2613,41 @@
                 handler: updateTheme
             };
         }
+        function applyThemeSetting(theme, options) {
+            const opts = options || {};
+            const previousTheme = localStorage.getItem('2048-setting-theme') || 'auto';
+            clearAutoThemeListener();
+            const handled = moduleHooks.invokeHook('theme:apply', {
+                theme: theme,
+                silent: opts.silent === true
+            }, false) === true;
+            if (theme === 'custom') {
+                if (handled) {
+                    elements.themeToggle.value = 'custom';
+                    moduleHooks.emit('theme:changed', { theme: theme }, { retain: true });
+                    return true;
+                }
+                elements.themeToggle.value = previousTheme;
+                if (opts.bootFallback) {
+                    localStorage.setItem('2048-setting-theme', 'auto');
+                    applyThemeSetting('auto', { silent: true, skipStorage: true });
+                }
+                return false;
+            }
+            if (theme === 'auto') {
+                if (!opts.skipStorage) localStorage.setItem('2048-setting-theme', 'auto');
+                enableAutoThemeListener();
+            } else {
+                localStorage.setItem('2048-setting-theme', theme);
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            }
+            elements.themeToggle.value = theme;
+            moduleHooks.emit('theme:changed', { theme: theme }, { retain: true });
+            return true;
+        }
         function setupThemeListeners() {
             elements.themeToggle.addEventListener('change', function() {
-                const theme = this.value;
-                if (theme === 'auto') {
-                    enableAutoThemeListener();
-                    localStorage.setItem('2048-setting-theme', 'auto');
-                    if (window.customTheme && typeof window.customTheme.clearApplied === 'function') window.customTheme.clearApplied();
-                } else if (theme === 'custom') {
-                    clearAutoThemeListener();
-                    if (!window.customThemeLoaded || !window.customTheme || typeof window.customTheme.activate !== 'function') {
-                        alert(i18n.t('customThemeModuleMissing'));
-                        this.value = localStorage.getItem('2048-setting-theme');
-                        return;
-                    }
-                    window.customTheme.activate();
-                } else {
-                    clearAutoThemeListener();
-                    if (window.customTheme && typeof window.customTheme.clearApplied === 'function') window.customTheme.clearApplied();
-                    const isDark = theme === 'dark';
-                    document.documentElement.classList.toggle('dark', isDark);
-                    localStorage.setItem('2048-setting-theme', theme);
-                }
-                if (window.customTheme && typeof window.customTheme.updatePaletteRow === 'function') {
-                    window.customTheme.updatePaletteRow();
-                }
+                applyThemeSetting(this.value, {});
             });
         }
         function setupOtherListeners() {
@@ -2747,80 +2663,86 @@
                 if (window.resetModeButtonStates) {
                     window.resetModeButtonStates();
                 }
-                if (window.aiAutoPlay && typeof window.aiAutoPlay.stop === 'function') {
-                    window.aiAutoPlay.stop();
-                }
+                moduleHooks.emit('game:init');
                 return originalInitGame.apply(this, args);
             };
+        }
+        function isValidSavedGameState(state) {
+            if (!state || typeof state !== 'object') return false;
+            if (!Array.isArray(state.grid) || state.grid.length === 0) return false;
+            if (!Array.isArray(state.grid[0])) return false;
+            const cols = state.grid[0].length;
+            return state.grid.every(row => Array.isArray(row) && row.length === cols);
+        }
+        function readSavedGameState(raw) {
+            if (window.StorageSchema && typeof window.StorageSchema.read === 'function') {
+                return window.StorageSchema.read('2048-game-state');
+            }
+            try {
+                const data = JSON.parse(raw);
+                if (!data || typeof data !== 'object' || Array.isArray(data)) {
+                    return { ok: false, reason: 'shape', data: null };
+                }
+                return { ok: true, legacy: true, data: data };
+            } catch (e) {
+                return { ok: false, reason: 'parse', data: null, error: e };
+            }
+        }
+        function handleCorruptedSave(reason, version) {
+            try {
+                localStorage.removeItem('2048-game-state');
+            } catch (e) {}
+            if (window.StorageSchema && typeof window.StorageSchema.notifySaveCorrupted === 'function') {
+                window.StorageSchema.notifySaveCorrupted(reason, version);
+            }
+            initGame(false, 4, 4);
         }
         function loadGameState() {
             const savedState = localStorage.getItem('2048-game-state');
             const savedTheme = localStorage.getItem('2048-setting-theme');
-            clearAutoThemeListener();
-            if (savedTheme === 'auto') {
-                enableAutoThemeListener();
-                elements.themeToggle.value = 'auto';
-                if (window.customTheme && typeof window.customTheme.clearApplied === 'function') window.customTheme.clearApplied();
-            } else if (savedTheme === 'custom') {
-                if (!window.customThemeLoaded || !window.customTheme || typeof window.customTheme.activate !== 'function') {
-                    elements.themeToggle.value = 'auto';
-                    localStorage.setItem('2048-setting-theme', 'auto');
-                    const earlyStyle = document.getElementById('early-custom-theme');
-                    if (earlyStyle) {
-                        earlyStyle.remove();
-                    }
-                    enableAutoThemeListener();
-                    if (window.customTheme && typeof window.customTheme.clearApplied === 'function') window.customTheme.clearApplied();
-                } else {
-                    elements.themeToggle.value = 'custom';
-                    window.customTheme.activate();
-                }
-            } else if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-                elements.themeToggle.value = 'dark';
-                if (window.customTheme && typeof window.customTheme.clearApplied === 'function') window.customTheme.clearApplied();
-            } else {
-                if (window.customTheme && typeof window.customTheme.clearApplied === 'function') window.customTheme.clearApplied();
-                enableAutoThemeListener();
-                elements.themeToggle.value = savedTheme || 'auto';
-            }
-            if (window.customTheme && typeof window.customTheme.updatePaletteRow === 'function') {
-                window.customTheme.updatePaletteRow();
-            }
+            applyThemeSetting(savedTheme || 'auto', { silent: true, bootFallback: true, skipStorage: !savedTheme });
             if (savedState) {
-                try {
-                    const state = JSON.parse(savedState);
-                    gameState.grid = state.grid || createEmptyGrid();
-                    gameState.gridSize = state.gridSize || 4;
-                    gameState.gridRows = state.gridRows || state.gridSize || 4;
-                    gameState.gridCols = state.gridCols || state.gridSize || 4;
-                    syncNextTileId();
-                    gameState.score = state.score || 0;
-                    gameState.bestScore = state.bestScore || 0;
-                    gameState.gameOver = state.gameOver || false;
-                    gameState.gameWon = state.gameWon || false;
-                    gameState.isEndlessMode = state.isEndlessMode || false;
-                    gameState.difficulty = state.difficulty || 'medium';
-                    gameState.history = state.history || [];
-                    elements.scoreDisplay.textContent = gameState.score;
-                    elements.bestScoreDisplay.textContent = gameState.bestScore;
-                    document.querySelector('.game-container').classList.remove('grid-3x3', 'grid-4x4', 'grid-5x5');
-                    document.querySelector('.game-container').classList.add(`grid-${gameState.gridRows}x${gameState.gridCols}`);
-                    generateGridStyles(null, gameState.gridRows, gameState.gridCols);
-                    initGridContainer();
-                    renderAllTiles();
-                    updateDifficultyButtons();
-                    updateGridButtonState(Math.max(gameState.gridRows, gameState.gridCols));
-                    elements.modeDescription.textContent = i18n.t('modeDescription') + (gameState.isEndlessMode ? i18n.t('endlessModeDesc') : i18n.t('standardMode'));
-                    elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + i18n.t('grid');
-                    if (gameState.gameOver) {
-                        showGameMessage("gameOver", "gameOverText");
-                    } else if (gameState.gameWon && !gameState.isEndlessMode) {
-                        showGameMessage("gameWon", "gameWonText");
+                const stored = readSavedGameState(savedState);
+                if (!stored.ok || !isValidSavedGameState(stored.data)) {
+                    handleCorruptedSave(stored.reason, stored.version);
+                } else {
+                    try {
+                        const state = stored.data;
+                        gameState.grid = state.grid || createEmptyGrid();
+                        gameState.gridSize = state.gridSize || 4;
+                        gameState.gridRows = state.gridRows || state.gridSize || 4;
+                        gameState.gridCols = state.gridCols || state.gridSize || 4;
+                        syncNextTileId();
+                        gameState.score = state.score || 0;
+                        gameState.bestScore = state.bestScore || 0;
+                        gameState.gameOver = state.gameOver || false;
+                        gameState.gameWon = state.gameWon || false;
+                        gameState.isEndlessMode = state.isEndlessMode || false;
+                        gameState.difficulty = state.difficulty || 'medium';
+                        gameState.history = state.history || [];
+                        elements.scoreDisplay.textContent = gameState.score;
+                        elements.bestScoreDisplay.textContent = gameState.bestScore;
+                        document.querySelector('.game-container').classList.remove('grid-3x3', 'grid-4x4', 'grid-5x5');
+                        document.querySelector('.game-container').classList.add(`grid-${gameState.gridRows}x${gameState.gridCols}`);
+                        generateGridStyles(null, gameState.gridRows, gameState.gridCols);
+                        initGridContainer();
+                        renderAllTiles();
+                        updateDifficultyButtons();
+                        updateGridButtonState(Math.max(gameState.gridRows, gameState.gridCols));
+                        elements.modeDescription.textContent = i18n.t('modeDescription') + (gameState.isEndlessMode ? i18n.t('endlessModeDesc') : i18n.t('standardMode'));
+                        elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + i18n.t('grid');
+                        if (gameState.gameOver) {
+                            showGameMessage("gameOver", "gameOverText");
+                        } else if (gameState.gameWon && !gameState.isEndlessMode) {
+                            showGameMessage("gameWon", "gameWonText");
+                        }
+                        if (stored.legacy) {
+                            saveGameState();
+                        }
+                    } catch (e) {
+                        console.error("Failed to load saved game state:", e);
+                        handleCorruptedSave('load');
                     }
-                } catch (e) {
-                    console.error("Failed to load saved game state:", e);
-                    initGame(false, 4, 4);
                 }
             } else {
                 initGame(false, 4, 4);

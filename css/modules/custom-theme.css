@@ -1,4 +1,4 @@
-:root { --module-css-custom-theme-version: 1.0; }
+:root { --module-css-custom-theme-version: 1.1; }
 @layer utilities {
     .theme-palette-tabs {
         display: flex;
@@ -49,6 +49,9 @@
     max-height: 50px;
     opacity: 1;
     margin-top: 0.25rem;
+}
+#custom-theme-button-container.hidden {
+    display: none;
 }
 
 .dark input[type="color"] {
