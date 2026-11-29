@@ -1,20 +1,22 @@
-const pluginInstallerVersion = '1.0';
+const pluginInstallerVersion = '1.1';
 window.pluginInstallerVersion = pluginInstallerVersion;
 const PLUGIN_INSTALLER_STORAGE_KEY = '2048-installed-plugins';
 const PLUGIN_INSTALLER_TOOLS_ID = 'plugin-install-tools';
+const PLUGIN_DROP_OVERLAY_ID = 'plugin-drop-overlay';
 const pluginInstallerToolsHtml = `
     <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs text-gray-500 dark:text-dark-muted" data-i18n="pluginInstallHint"></span>
         <button type="button" id="plugin-install-button" class="px-3 py-1 bg-primary hover:bg-primary/90 text-white rounded-md text-xs transition-colors"><i class="fa-solid fa-file-arrow-up mr-1"></i><span data-i18n="pluginInstallButton"></span></button>
     </div>
     <input type="file" id="plugin-install-input" accept=".js,text/javascript" class="hidden">
-    <div id="plugin-installed-list" class="flex flex-col gap-1"></div>
     <span id="plugin-install-status" class="text-xs text-primary dark:text-dark-primary" role="status" aria-live="polite"></span>`;
 const pluginInstallerUrls = {};
 let pluginInstallerRecords = [];
 let pluginInstallerBound = false;
 let pluginInstallerBooted = false;
 let pluginInstallerObserver = null;
+let pluginDropBound = false;
+let pluginDropDepth = 0;
 function readInstalledPluginRecords() {
     let records = [];
     if (window.StorageSchema && typeof window.StorageSchema.read === 'function') {
@@ -124,6 +126,40 @@ function isPluginRegistered(name) {
         return entry && entry.name === name;
     });
 }
+function setSettingsSectionVisible(sectionId, visible) {
+    if (!sectionId) return;
+    const mount = document.getElementById('settings-module-' + sectionId);
+    const category = mount ? mount.closest('.setting-category') : null;
+    if (category) category.classList.toggle('hidden', !visible);
+}
+function removeSettingsSection(sectionId) {
+    if (!sectionId) return;
+    const mount = document.getElementById('settings-module-' + sectionId);
+    const category = mount ? mount.closest('.setting-category') : null;
+    if (category) category.remove();
+}
+function runPluginLifecycle(entry, hook) {
+    const ex = entry ? (window[entry.export] || window[entry.name]) : null;
+    if (!ex || typeof ex[hook] !== 'function') return;
+    try {
+        ex[hook]();
+    } catch (error) {
+        console.warn('[PluginInstaller] "' + hook + '" failed for ' + (entry && entry.name), error);
+    }
+}
+function detachInstalledPlugin(name, record) {
+    const entry = window.ModuleLoader && typeof ModuleLoader.getManifestEntries === 'function'
+        ? ModuleLoader.getManifestEntries().filter(function (item) { return item && item.name === name; })[0]
+        : null;
+    const wasDisabled = !!(window.ModuleLoader && typeof ModuleLoader.isPluginDisabled === 'function' && ModuleLoader.isPluginDisabled(name));
+    runPluginLifecycle(entry, 'onDisable');
+    runPluginLifecycle(entry, 'destroy');
+    if (window.ModuleLoader && typeof ModuleLoader.unregisterPlugin === 'function') {
+        ModuleLoader.unregisterPlugin(name);
+    }
+    const sectionId = record && record.definition && record.definition.settingsSection ? record.definition.settingsSection.id : null;
+    return { wasDisabled: wasDisabled, sectionId: sectionId };
+}
 function setInstallerStatus(key, params) {
     const status = document.getElementById('plugin-install-status');
     if (!status) return;
@@ -146,28 +182,6 @@ function getInstalledPluginLabel(record) {
     }
     return definition.displayName || record.name;
 }
-function renderInstalledPluginList() {
-    const list = document.getElementById('plugin-installed-list');
-    if (!list) return;
-    list.innerHTML = '';
-    const records = pluginInstallerRecords.length ? pluginInstallerRecords : readInstalledPluginRecords();
-    records.forEach(function (record) {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2';
-        const label = document.createElement('span');
-        label.className = 'text-xs text-gray-600 dark:text-dark-muted truncate';
-        const version = record.definition && record.definition.version ? record.definition.version : '';
-        label.textContent = getInstalledPluginLabel(record) + (version ? ' v' + version : '');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'text-xs text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300';
-        button.setAttribute('data-installed-plugin-uninstall', record.name);
-        button.textContent = window.i18n ? window.i18n.t('pluginUninstallButton') : 'Uninstall';
-        row.appendChild(label);
-        row.appendChild(button);
-        list.appendChild(row);
-    });
-}
 function installPluginSource(source) {
     const text = String(source || '').trim();
     if (!text) return Promise.reject(new Error('empty plugin source'));
@@ -185,12 +199,32 @@ function installPluginSource(source) {
         setInstallerStatus('pluginInstallInvalid');
         return Promise.reject(new Error('invalid plugin definition'));
     }
-    if (isPluginRegistered(definition.name)) {
+    const registered = isPluginRegistered(definition.name);
+    const currentRecords = readInstalledPluginRecords();
+    const existingRecord = currentRecords.filter(function (record) {
+        return record.name === definition.name;
+    })[0];
+    if (registered && !existingRecord) {
         setInstallerStatus('pluginInstallDuplicate');
         return Promise.reject(new Error('duplicate'));
     }
+    let detached = null;
+    if (existingRecord) {
+        const fromVersion = existingRecord.definition && existingRecord.definition.version ? String(existingRecord.definition.version) : '';
+        const label = definition.displayName || definition.name;
+        const confirmText = window.i18n
+            ? window.i18n.t('pluginUpdateConfirm', { name: label, from: fromVersion || '?', to: definition.version })
+            : 'Update ' + label + ' to v' + definition.version + '?';
+        if (!window.confirm(confirmText)) {
+            setInstallerStatus('');
+            return Promise.reject(new Error('cancelled'));
+        }
+        if (registered) {
+            detached = detachInstalledPlugin(definition.name, existingRecord);
+        }
+    }
     applyInstalledPluginAssets(definition);
-    const records = readInstalledPluginRecords().filter(function (record) {
+    const records = currentRecords.filter(function (record) {
         return record.name !== definition.name;
     });
     records.push({
@@ -212,12 +246,21 @@ function installPluginSource(source) {
     }
     const url = createPluginBlob(text, definition.name);
     pluginInstallerUrls[definition.name] = url;
+    const wasDisabled = !!(detached && detached.wasDisabled);
     if (window.ModuleLoader && typeof ModuleLoader.setPluginDisabled === 'function') {
-        ModuleLoader.setPluginDisabled(definition.name, false);
+        ModuleLoader.setPluginDisabled(definition.name, wasDisabled);
+    }
+    const newSectionId = definition.settingsSection ? definition.settingsSection.id : null;
+    if (detached && detached.sectionId && detached.sectionId !== newSectionId) {
+        removeSettingsSection(detached.sectionId);
     }
     window.ModuleLoader.registerPlugin(createInstalledPluginEntry(definition, url));
-    renderInstalledPluginList();
-    setInstallerStatus('pluginInstallSuccess', { name: definition.displayName || definition.name });
+    if (wasDisabled) setSettingsSectionVisible(newSectionId, false);
+    if (existingRecord) {
+        setInstallerStatus('pluginUpdateSuccess', { name: definition.displayName || definition.name, version: definition.version });
+    } else {
+        setInstallerStatus('pluginInstallSuccess', { name: definition.displayName || definition.name });
+    }
     refreshInstallerDividers();
     return Promise.resolve(definition.name);
 }
@@ -231,6 +274,11 @@ function uninstallPlugin(name, options) {
         const confirmKey = window.i18n ? window.i18n.t('pluginUninstallConfirm', { name: label }) : 'Uninstall ' + label + '?';
         if (!window.confirm(confirmKey)) return false;
     }
+    const entry = window.ModuleLoader && typeof ModuleLoader.getManifestEntries === 'function'
+        ? ModuleLoader.getManifestEntries().filter(function (item) { return item && item.name === name; })[0]
+        : null;
+    runPluginLifecycle(entry, 'onDisable');
+    runPluginLifecycle(entry, 'destroy');
     writeInstalledPluginRecords(readInstalledPluginRecords().filter(function (item) {
         return item.name !== name;
     }));
@@ -238,19 +286,16 @@ function uninstallPlugin(name, options) {
         URL.revokeObjectURL(pluginInstallerUrls[name]);
         delete pluginInstallerUrls[name];
     }
-    if (window.ModuleLoader && typeof ModuleLoader.removeDom === 'function') {
-        ModuleLoader.removeDom(name);
+    if (window.ModuleLoader && typeof ModuleLoader.unregisterPlugin === 'function') {
+        ModuleLoader.unregisterPlugin(name);
+    } else {
+        if (typeof ModuleLoader.removeDom === 'function') ModuleLoader.removeDom(name);
+        try {
+            delete window[name];
+        } catch (e) {}
     }
     const sectionId = record.definition && record.definition.settingsSection ? record.definition.settingsSection.id : null;
-    if (sectionId) {
-        const mount = document.getElementById('settings-module-' + sectionId);
-        const category = mount ? mount.closest('.setting-category') : null;
-        if (category) category.remove();
-    }
-    try {
-        delete window[name];
-    } catch (e) {}
-    renderInstalledPluginList();
+    removeSettingsSection(sectionId);
     setInstallerStatus('pluginUninstallDone', { name: getInstalledPluginLabel(record) });
     refreshInstallerDividers();
     return true;
@@ -270,7 +315,6 @@ function bootInstalledPlugins() {
         pluginInstallerUrls[definition.name] = url;
         ModuleLoader.registerPlugin(createInstalledPluginEntry(definition, url));
     });
-    renderInstalledPluginList();
 }
 function handleInstallButtonClick() {
     const input = document.getElementById('plugin-install-input');
@@ -293,11 +337,6 @@ function handleInstallInputChange(event) {
     };
     reader.readAsText(file);
 }
-function handleInstalledListClick(event) {
-    const target = event.target.closest('[data-installed-plugin-uninstall]');
-    if (!target) return;
-    uninstallPlugin(target.getAttribute('data-installed-plugin-uninstall'));
-}
 function bindPluginInstallerUi() {
     if (pluginInstallerBound) return;
     const button = document.getElementById('plugin-install-button');
@@ -306,12 +345,127 @@ function bindPluginInstallerUi() {
     button.addEventListener('click', handleInstallButtonClick);
     const input = document.getElementById('plugin-install-input');
     if (input) input.addEventListener('change', handleInstallInputChange);
-    const list = document.getElementById('plugin-installed-list');
-    if (list) list.addEventListener('click', handleInstalledListClick);
+}
+function isPluginFile(file) {
+    if (!file) return false;
+    if (/\.js$/i.test(file.name || '')) return true;
+    return file.type === 'text/javascript' || file.type === 'application/javascript';
+}
+function setPluginDropActive(active) {
+    const overlay = document.getElementById(PLUGIN_DROP_OVERLAY_ID);
+    if (!overlay) return;
+    if (active) {
+        const modal = overlay.closest('[role="dialog"]');
+        const card = modal ? modal.firstElementChild : null;
+        if (card && typeof card.getBoundingClientRect === 'function') {
+            const rect = card.getBoundingClientRect();
+            overlay.style.left = rect.left + 'px';
+            overlay.style.top = rect.top + 'px';
+            overlay.style.width = rect.width + 'px';
+            overlay.style.height = rect.height + 'px';
+            overlay.style.borderRadius = window.getComputedStyle(card).borderRadius;
+        }
+    }
+    overlay.style.display = active ? 'flex' : 'none';
+    overlay.style.pointerEvents = active ? 'auto' : 'none';
+}
+function ensureDropOverlay(modal) {
+    if (document.getElementById(PLUGIN_DROP_OVERLAY_ID)) return;
+    const card = modal.firstElementChild;
+    if (!card) return;
+    const overlay = document.createElement('div');
+    overlay.id = PLUGIN_DROP_OVERLAY_ID;
+    overlay.className = 'fixed z-20 flex items-center justify-center border-2 border-dashed border-primary bg-primary/10 text-primary text-sm font-medium pointer-events-none';
+    overlay.style.display = 'none';
+    overlay.style.boxSizing = 'border-box';
+    overlay.innerHTML = '<span class="flex items-center gap-2"><i class="fa-solid fa-file-arrow-down"></i><span data-i18n="pluginDropHint"></span></span>';
+    modal.appendChild(overlay);
+    const label = overlay.querySelector('[data-i18n]');
+    if (label && window.i18n) label.textContent = window.i18n.t('pluginDropHint');
+}
+function readFileAsText(file) {
+    return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result || '')); };
+        reader.onerror = function () { reject(reader.error || new Error('read error')); };
+        reader.readAsText(file);
+    });
+}
+function installDroppedFiles(files) {
+    const plugins = files.filter(isPluginFile);
+    if (!plugins.length) {
+        setInstallerStatus('pluginDropInvalidType');
+        return Promise.resolve();
+    }
+    return plugins.reduce(function (promise, file) {
+        return promise.then(function () {
+            return readFileAsText(file).then(function (text) {
+                return installPluginSource(text);
+            }).catch(function (error) {
+                console.warn('[PluginInstaller] drop install failed', file.name, error);
+            });
+        });
+    }, Promise.resolve());
+}
+function hasDraggedFiles(event) {
+    const types = event.dataTransfer && event.dataTransfer.types;
+    if (!types) return false;
+    if (typeof types.contains === 'function') return types.contains('Files');
+    return Array.prototype.indexOf.call(types, 'Files') !== -1;
+}
+function bindPluginDrop(modal) {
+    if (pluginDropBound || !modal) return;
+    pluginDropBound = true;
+    ensureDropOverlay(modal);
+    const overlay = document.getElementById(PLUGIN_DROP_OVERLAY_ID);
+    if (!overlay) return;
+    modal.addEventListener('dragenter', function (event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        pluginDropDepth += 1;
+        setPluginDropActive(true);
+    });
+    modal.addEventListener('dragover', function (event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    });
+    modal.addEventListener('dragleave', function (event) {
+        if (!hasDraggedFiles(event)) return;
+        pluginDropDepth = Math.max(0, pluginDropDepth - 1);
+        if (!pluginDropDepth) setPluginDropActive(false);
+    });
+    overlay.addEventListener('dragover', function (event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        setPluginDropActive(true);
+    });
+    overlay.addEventListener('drop', function (event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        pluginDropDepth = 0;
+        setPluginDropActive(false);
+        const files = Array.prototype.slice.call(event.dataTransfer.files || []);
+        installDroppedFiles(files);
+    });
+    modal.addEventListener('drop', function (event) {
+        if (!hasDraggedFiles(event)) return;
+        event.preventDefault();
+        pluginDropDepth = 0;
+        setPluginDropActive(false);
+    });
+    modal.addEventListener('dragend', function () {
+        pluginDropDepth = 0;
+        setPluginDropActive(false);
+    });
 }
 function ensureInstallerModalUi() {
     const modal = document.getElementById('plugin-manager-modal');
     if (!modal) return false;
+    bindPluginDrop(modal);
     if (document.getElementById(PLUGIN_INSTALLER_TOOLS_ID)) return true;
     const list = document.getElementById('plugin-panel-list');
     const body = list && list.parentElement
@@ -324,7 +478,6 @@ function ensureInstallerModalUi() {
     if (list && list.parentNode === body) body.insertBefore(tools, list);
     else body.insertBefore(tools, body.firstChild);
     bindPluginInstallerUi();
-    renderInstalledPluginList();
     return true;
 }
 function watchInstallerModalUi() {

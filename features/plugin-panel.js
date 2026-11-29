@@ -1,4 +1,4 @@
-const pluginPanelVersion = '1.0';
+const pluginPanelVersion = '1.1';
 window.pluginPanelVersion = pluginPanelVersion;
 const pluginPanelDomTemplates = {
     '#settings-module-plugins': `        <button id="plugin-manager-button" class="flex items-center justify-between w-full px-4 py-3 text-gray-700 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition-all duration-200 rounded-lg">
@@ -44,6 +44,12 @@ function getPluginDisplayName(item) {
     }
     return item.displayName || item.name;
 }
+function isInstalledPlugin(name) {
+    if (!window.PluginInstaller || typeof window.PluginInstaller.listInstalled !== 'function') return false;
+    return window.PluginInstaller.listInstalled().some(function (record) {
+        return record && record.name === name;
+    });
+}
 function createPluginRow(item) {
     const row = document.createElement('div');
     row.className = 'flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700';
@@ -66,6 +72,7 @@ function createPluginRow(item) {
     }
     const statusNode = document.createElement('span');
     statusNode.setAttribute('data-i18n', statusKey);
+    statusNode.setAttribute('data-plugin-status-text', statusKey);
     statusNode.textContent = window.i18n.t(statusKey);
     metaNode.appendChild(statusNode);
     info.appendChild(metaNode);
@@ -85,7 +92,7 @@ function createPluginRow(item) {
             ? window.PluginManager.enable(item.name)
             : Promise.resolve(window.PluginManager.disable(item.name));
         Promise.resolve(task).then(function () {
-            renderPluginPanel();
+            syncPluginPanelState();
             if (window.settingsDividers && typeof window.settingsDividers.refresh === 'function') {
                 window.settingsDividers.refresh();
             }
@@ -93,8 +100,74 @@ function createPluginRow(item) {
     });
     toggleLabel.appendChild(toggle);
     toggleLabel.appendChild(track);
-    row.appendChild(toggleLabel);
+    const actions = document.createElement('div');
+    actions.className = 'flex items-center gap-2 flex-shrink-0';
+    if (isInstalledPlugin(item.name)) {
+        const uninstallButton = document.createElement('button');
+        uninstallButton.type = 'button';
+        uninstallButton.className = 'text-xs text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 px-1';
+        uninstallButton.setAttribute('data-plugin-uninstall', item.name);
+        uninstallButton.textContent = window.i18n.t('pluginUninstallButton');
+        actions.appendChild(uninstallButton);
+    }
+    actions.appendChild(toggleLabel);
+    row.appendChild(actions);
     return row;
+}
+function handlePluginListClick(event) {
+    const button = event.target.closest('[data-plugin-uninstall]');
+    if (!button) return;
+    const name = button.getAttribute('data-plugin-uninstall');
+    if (!window.PluginInstaller || typeof window.PluginInstaller.uninstall !== 'function') return;
+    if (!window.PluginInstaller.uninstall(name)) return;
+    renderPluginPanel();
+    if (window.settingsDividers && typeof window.settingsDividers.refresh === 'function') {
+        window.settingsDividers.refresh();
+    }
+}
+function updatePluginRowState(item) {
+    const listNode = document.getElementById('plugin-panel-list');
+    if (!listNode) return;
+    const rows = listNode.querySelectorAll('[data-plugin-name]');
+    for (let i = 0; i < rows.length; i++) {
+        if (rows[i].dataset.pluginName !== item.name) continue;
+        const toggle = rows[i].querySelector('[data-plugin-toggle]');
+        if (toggle) {
+            toggle.checked = !!item.enabled;
+            toggle.disabled = false;
+        }
+        const statusKey = getPluginStatusKey(item);
+        const meta = rows[i].querySelector('[data-plugin-status]');
+        if (meta) meta.setAttribute('data-plugin-status', statusKey);
+        const statusText = rows[i].querySelector('[data-plugin-status-text]');
+        if (statusText) {
+            statusText.setAttribute('data-i18n', statusKey);
+            statusText.setAttribute('data-plugin-status-text', statusKey);
+            statusText.textContent = window.i18n ? window.i18n.t(statusKey) : statusKey;
+        }
+        return;
+    }
+}
+function syncPluginPanelState() {
+    const listNode = document.getElementById('plugin-panel-list');
+    if (!listNode) return;
+    const items = window.PluginManager && typeof window.PluginManager.list === 'function'
+        ? window.PluginManager.list()
+        : [];
+    const rows = listNode.querySelectorAll('[data-plugin-name]');
+    if (!items.length || rows.length !== items.length) {
+        renderPluginPanel();
+        return;
+    }
+    const names = {};
+    items.forEach(function (item) { names[item.name] = true; });
+    for (let i = 0; i < rows.length; i++) {
+        if (!names[rows[i].dataset.pluginName]) {
+            renderPluginPanel();
+            return;
+        }
+    }
+    items.forEach(updatePluginRowState);
 }
 function renderPluginPanel() {
     const listNode = document.getElementById('plugin-panel-list');
@@ -137,18 +210,14 @@ function initPluginPanel() {
     const openButton = document.getElementById('plugin-manager-button');
     const closeButton = document.getElementById('close-plugin-manager-button');
     const closeX = document.getElementById('close-plugin-manager-x');
-    const modal = document.getElementById('plugin-manager-modal');
     if (closeX && window.i18n) closeX.setAttribute('aria-label', window.i18n.t('pluginPanelClose'));
     if (!pluginPanelBound && openButton) {
         pluginPanelBound = true;
         openButton.addEventListener('click', openPluginManagerModal);
+        const listNode = document.getElementById('plugin-panel-list');
+        if (listNode) listNode.addEventListener('click', handlePluginListClick);
         if (closeButton) closeButton.addEventListener('click', closePluginManagerModal);
         if (closeX) closeX.addEventListener('click', closePluginManagerModal);
-        if (modal) {
-            modal.addEventListener('click', function (event) {
-                if (event.target === modal) closePluginManagerModal();
-            });
-        }
         if (typeof window.registerModuleModal === 'function') {
             window.registerModuleModal('plugin-manager-modal', {
                 isOpen: function (node) {
@@ -160,11 +229,12 @@ function initPluginPanel() {
             });
         }
         if (window.ModuleHooks) {
-            window.ModuleHooks.on('plugin:enabled', renderPluginPanel);
-            window.ModuleHooks.on('plugin:disabled', renderPluginPanel);
+            window.ModuleHooks.on('plugin:enabled', syncPluginPanelState);
+            window.ModuleHooks.on('plugin:disabled', syncPluginPanelState);
         }
         window.addEventListener('module:plugin-registered', renderPluginPanel);
         window.addEventListener('module:manifest-loaded', renderPluginPanel);
+        window.addEventListener('module:plugin-state', syncPluginPanelState);
     }
 }
 window.pluginPanel = {
