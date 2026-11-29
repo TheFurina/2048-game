@@ -1,4 +1,4 @@
-const moduleLoaderVersion = '4.3';
+const moduleLoaderVersion = '4.4';
 window.moduleLoaderVersion = moduleLoaderVersion;
 (function () {
     'use strict';
@@ -1029,12 +1029,54 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         if (modules[name]) modules[name].domOk = null;
         return removed;
     }
+    function unregisterPlugin(name) {
+        const entry = findManifestEntry(name);
+        if (!entry) return false;
+        if (entry.kind !== 'third-party') {
+            console.warn('[ModuleLoader] Built-in modules cannot be unregistered: ' + name);
+            return false;
+        }
+        removeModuleDom(name);
+        if (manifestEntries) {
+            manifestEntries = manifestEntries.filter(function (item) { return item.name !== name; });
+        }
+        for (let i = runtimePlugins.length - 1; i >= 0; i--) {
+            if (runtimePlugins[i].name === name) runtimePlugins.splice(i, 1);
+        }
+        delete loaded[name];
+        delete modules[name];
+        delete failures[name];
+        delete domRegistry[name];
+        delete onDemandPromises[name];
+        delete fallbacks[name];
+        delete styleFailures[name];
+        const exportName = entry.export || entry.name;
+        try { delete window[exportName]; } catch (e) {}
+        if (exportName !== entry.name) {
+            try { delete window[entry.name]; } catch (e) {}
+        }
+        try { delete window[entry.name + 'Loaded']; } catch (e) {}
+        return true;
+    }
     function findManifestEntry(name) {
         if (!manifestEntries) return null;
         for (let i = 0; i < manifestEntries.length; i++) {
             if (manifestEntries[i].name === name) return manifestEntries[i];
         }
         return null;
+    }
+    function notifyPluginState(name) {
+        const entry = findManifestEntry(name);
+        if (!entry || entry.kind !== 'third-party') return;
+        try {
+            window.dispatchEvent(new CustomEvent('module:plugin-state', {
+                detail: {
+                    name: name,
+                    status: modules[name] ? modules[name].status : 'not-found',
+                    loaded: loaded[name] === true
+                }
+            }));
+        } catch (e) {}
     }
     function loadOnDemand(name, force) {
         if (onDemandPromises[name]) return onDemandPromises[name];
@@ -1069,11 +1111,13 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 throw new Error('[ModuleLoader] Module "' + name + '" did not initialize');
             }
             setCurrent(null);
+            notifyPluginState(name);
             return window[name];
         }).catch(function (error) {
             setCurrent(null);
             delete onDemandPromises[name];
             installFallback(name);
+            notifyPluginState(name);
             throw error;
         });
         onDemandPromises[name] = task;
@@ -1205,6 +1249,7 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         getDisabledPlugins: getDisabledPlugins,
         injectDom: injectModuleDom,
         removeDom: removeModuleDom,
+        unregisterPlugin: unregisterPlugin,
         getLoadOnModules: getLoadOnModules,
         registerFallback: registerFallback,
         isLoaded: isLoaded,

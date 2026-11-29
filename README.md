@@ -33,6 +33,7 @@
   - [插件管理](#插件管理)
   - [安装插件](#安装插件)
   - [插件文件格式](#插件文件格式)
+  - [开发指南](#开发指南)
   - [生命周期与 API](#生命周期与-api)
   - [插件示例](#插件示例)
   - [注意事项](#注意事项)
@@ -289,7 +290,7 @@
 - **插件**:
   - 管理插件（查看状态、启用/禁用第三方插件）
   - 安装插件文件（单文件 `.js`，导入即用）
-  - 卸载插件（刷新页面后彻底移除）
+  - 卸载插件（在插件卡片内直接卸载，立即生效）
 
 ## 插件系统
 
@@ -298,14 +299,26 @@
 - **目录插件**：放在 `plugins/` 目录，并在 `plugins/manifest.js` 中声明
 - **单文件插件**：在「设置 → 插件 → 管理插件」中直接导入一个 `.js` 文件，无需修改任何源码或清单
 
+| 对比项 | 单文件插件 | 目录插件 |
+|--------|-----------|---------|
+| 安装方式 | 设置页导入 `.js` | 放入 `plugins/` 并声明清单 |
+| 是否需要改源码 | 否 | 是（`plugins/manifest.js`） |
+| 多文件（独立 i18n / CSS） | 不支持，需内联 | 支持 |
+| 用户端卸载 | 支持 | 不支持 |
+| 适合场景 | 分享给他人、快速试用 | 随仓库分发、正式内置 |
+
+首次开发建议直接写单文件插件，调通后再按需拆成目录插件。
+
 ### 插件管理
 
 **入口**：设置 → 插件 → 管理插件
 
 - **插件列表**: 每个第三方插件显示名称、版本与状态（已加载 / 未加载 / 已禁用 / 加载失败）
 - **启用/禁用**: 通过开关即时启停插件；禁用会执行 `onDisable` 与 `destroy`，并隐藏插件添加的设置分区
-- **卸载**: 单文件插件可点击「卸载」移除，刷新页面后彻底删除
-- **安装插件文件**: 导入本地的单文件插件
+- **卸载**: 单文件插件的卡片内提供「卸载」按钮，确认后立即执行 `onDisable` / `destroy`、移除设置分区与 DOM，无需刷新；目录插件不显示该按钮
+- **更新**: 重新导入同名插件文件即可原地升级，无需先卸载
+- **安装插件文件**: 导入本地的单文件插件，或直接把 `.js` 文件拖入插件管理窗口
+- **拖拽安装**: 拖动文件到插件管理窗口时会显示高亮覆盖层，**必须松开在覆盖层内**才会安装；落在窗口其他位置不会触发，非 `.js` 文件会提示不支持，可一次拖入多个文件依次安装
 - **安全提示**: 插件代码拥有页面完整权限，仅安装可信来源的插件
 
 插件显示名按以下优先级解析：`settingsSection.titleKey` 的译文 → `settingsSection.title` → `displayName` → `name`。
@@ -315,10 +328,12 @@
 #### 方式一：单文件导入（推荐）
 
 1. 打开「设置 → 插件 → 管理插件」
-2. 点击「安装插件文件」，选择 `.js` 文件
+2. 点击「安装插件文件」，选择 `.js` 文件；或把 `.js` 文件拖到插件管理窗口内的高亮区域
 3. 安装成功后插件立即注册并出现在列表中
 
 单文件插件的源码会保存到本地存储（`2048-installed-plugins`），下次打开页面时自动加载。导入时脚本会先执行一次用于校验，因此插件文件顶层应只做定义与导出，避免产生副作用。
+
+再次导入相同 `name` 的文件会识别为**更新**：确认后执行旧版本的 `onDisable` / `destroy`，注销旧模块并加载新版本，插件位置、启用状态与设置分区保持不变。
 
 #### 方式二：目录 + 清单
 
@@ -360,15 +375,22 @@ window.__pluginManifest = {
 |------|------|
 | `name` | 唯一模块名，同时作为默认导出名 |
 | `src` | 插件脚本路径（相对 `plugins/`） |
-| `i18n` | 插件文案脚本路径，可传字符串或数组 |
-| `styles` | 样式表列表，元素为 `{ name, href, required }` |
+| `i18n` | 插件文案脚本路径，可传字符串或数组，按顺序加载 |
+| `styles` | 样式表列表，元素为 `{ name, href, required, versionVar }` |
 | `export` / `check` | 导出对象名；`check` 用于脚本加载后的可用性校验 |
-| `domMode` | `unified`（由加载器注入 DOM）/ `self` / `none` |
-| `domMounts` | DOM 模板注入的挂载点选择器 |
+| `domMode` | `unified`（加载器注入 DOM）/ `self`（插件自建 DOM，仅注入附加模板）/ `none` |
+| `domMounts` | DOM 模板注入的挂载点选择器；导出对象提供 `getTemplate(mount)` 时按挂载点取模板 |
 | `domIds` | 插件依赖的 DOM id，用于就绪校验 |
 | `init` | 初始化函数名，默认 `init` |
 | `settingsSection` | 在设置页创建的分区，见下表 |
-| `moduleApiVersion` | 模块 API 版本，当前为 `2` |
+| `moduleApiVersion` | 模块 API 版本，当前为 `2`；高于加载器版本会给出警告 |
+| `required` | 是否必需，插件应设为 `false`，避免加载失败拖垮启动 |
+| `displayName` | 无 `settingsSection` 时的显示名 |
+| `deferred` | 延迟加载，`true` 时不在首屏加载 |
+| `loadOn` | 延迟加载触发点：`[{ anchor, event }]`，`anchor` 对应元素的 `data-module-lazy-anchor`，`event` 为 DOM 事件名 |
+| `dependsOn` | 强依赖模块名数组，缺失会导致加载失败 |
+| `optionalDependsOn` | 可选依赖，缺失不影响加载 |
+| `template` | 单一挂载点的 HTML 模板字符串，`domTemplates` 的简化写法 |
 
 `settingsSection` 字段：
 
@@ -448,26 +470,613 @@ window.__installedPluginDefinition = {
 
 目录插件的导出对象（`window.<export>`，如 `window.difficultyTuner`）使用同样的字段与生命周期。
 
+单文件插件只读取上表字段：`dependsOn`、`optionalDependsOn`、`styles`、`deferred`、`loadOn`、`template` 等清单级能力仅目录插件（或 `ModuleLoader.registerPlugin` 的完整条目）支持。
+
+### 开发指南
+
+插件就是一个普通脚本，不需要构建工具和依赖安装。下面按“写一个能用的插件”的顺序说明约定与坑点。
+
+#### 快速开始
+
+1. 新建 `my-plugin.js`
+2. 按下面的骨架填写定义（单文件插件用 `window.__installedPluginDefinition`，目录插件改为 `window.myPlugin`）
+3. 打开「设置 → 插件 → 管理插件」，点击「安装插件文件」选择该文件，或把文件拖到窗口内的高亮区域
+4. 在设置页底部找到新分区，验证交互与多语言
+
+```js
+(function () {
+    var NAME = 'myPlugin';
+    var STORAGE_KEY = '2048-plugin-my-plugin';
+
+    function readState() {
+        if (window.StorageSchema) {
+            var stored = window.StorageSchema.read(STORAGE_KEY);
+            if (stored.ok && stored.data) return stored.data;
+        }
+        return {};
+    }
+
+    function saveState(state) {
+        if (window.StorageSchema) window.StorageSchema.write(STORAGE_KEY, state);
+    }
+
+    function init() {
+        var input = document.getElementById('my-plugin-input');
+        if (!input || input.dataset.bound === '1') return;
+        input.dataset.bound = '1';
+        input.value = readState().value || '';
+        input.addEventListener('change', function () {
+            saveState({ value: input.value });
+        });
+    }
+
+    function destroy() {
+        var input = document.getElementById('my-plugin-input');
+        if (input) input.dataset.bound = '';
+    }
+
+    window.__installedPluginDefinition = {
+        name: NAME,
+        displayName: '我的插件',
+        version: '1.0.0',
+        domTemplates: {
+            '#settings-module-myPlugin': [
+                '<div class="px-2 py-2 text-left">',
+                '    <label class="text-xs text-gray-500 dark:text-dark-muted" data-i18n="myPluginLabel"></label>',
+                '    <input id="my-plugin-input" type="text" class="mt-1 w-full px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm">',
+                '</div>'
+            ].join('')
+        },
+        domIds: ['my-plugin-input'],
+        settingsSection: {
+            id: 'myPlugin',
+            titleKey: 'myPluginSection',
+            icon: 'fa-solid fa-puzzle-piece',
+            order: 50
+        },
+        i18n: {
+            zh: { myPluginSection: '我的插件', myPluginLabel: '示例输入' },
+            en: { myPluginSection: 'My Plugin', myPluginLabel: 'Sample input' },
+            ja: { myPluginSection: 'マイプラグイン', myPluginLabel: 'サンプル入力' }
+        },
+        init: init,
+        onEnable: init,
+        onDisable: destroy,
+        destroy: destroy
+    };
+})();
+```
+
+#### 能力范围与限制
+
+插件可以做的事：
+
+- 在设置页新增独立分区，插入输入框、按钮、开关、下拉框等任意 HTML 控件
+- 打开自己的弹窗，复用页面弹窗的样式、动画、Esc 与返回键处理
+- 读写本地存储，保存插件自己的配置
+- 读取并修改 `gameState`、`config.difficultySettings`，影响后续开局、方块生成与计分
+- 订阅游戏与设置事件，注册可拦截的钩子
+- 复用内置能力：播放音效、读取/切换主题、导出导入数据、调用 AI 分析等
+- 目录插件还可以注册自己的延迟加载触发点
+
+需要遵守的限制：
+
+- 插件是普通脚本（classic script），不能使用 `import` / `export` 等 ES Module 语法
+- 单文件插件无法通过相对路径加载图片、字体、额外 CSS，需内联或使用绝对地址
+- 单文件插件不能修改加载清单；需要多文件与清单声明时使用目录插件
+- 插件发起的网络请求受浏览器 CORS 限制
+- 直接修改 `gameState.grid` 不会自动重绘棋盘，应优先调用 `move()` / `initGame()`；改完状态记得 `saveGameState()`
+- 修改 `config` 只影响之后的生成与计分，不会重算当前棋盘，且不会自动持久化
+- 禁用或卸载后必须停止所有副作用（定时器、观察者、全局事件监听）
+
+#### 命名与隔离
+
+- `name` 必须匹配 `^[A-Za-z][A-Za-z0-9_-]{0,49}$`，且不能与已注册模块重名，否则安装直接失败
+- DOM id、CSS 类名、i18n key、存储 key 全部加插件名前缀（如 `my-plugin-`、`myPlugin`、`2048-plugin-<name>`），避免与内置模块冲突
+- 顶层只做定义赋值，**不要**在顶层执行副作用：导入校验会用 `new Function` 执行一次文件，之后还会作为脚本再执行一次
+- 单文件插件最终以 Blob 脚本加载，顶层 `const` / `let` / `class` 会形成全局词法声明，重复安装同名插件会报重复声明。统一用 IIFE 包裹即可避免
+- 不要在插件里覆盖已有全局对象（如 `window.i18n`、`window.ModuleLoader`）；需要扩展时新增自己的命名空间
+
+#### 设置分区与排序
+
+声明 `settingsSection` 后，加载器会自动生成「标题 + 卡片 + 挂载点」结构，挂载点为 `#settings-module-<id>`，插件只需把内容注入该挂载点。
+
+自动生成的结构：
+
+```html
+<div class="setting-category" data-settings-section="myPlugin" data-settings-order="50">
+    <h3 class="... category-title"><i class="fa-solid fa-puzzle-piece mr-2"></i><span data-i18n="myPluginSection"></span></h3>
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 p-2 shadow-sm">
+        <div id="settings-module-myPlugin"><!-- 插件模板注入到这里 --></div>
+    </div>
+</div>
+```
+
+- 分区之间的分隔线由 `settings-dividers` 按可见性自动插入；不希望某元素上方出现分隔线时加 `data-divider="none"`
+- 分区内边距与分隔线间距由全局样式统一控制，插件内容不要再自行加大的 `margin-top` / `margin-bottom`
+
+内置分区的 `order` 如下，插件建议取 1–99 之间的未被占用值：
+
+| order | 分区 |
+|-------|------|
+| 0 | 游戏与动画 |
+| 10 | 外观 |
+| 15 | 声音与振动 |
+| 20 | AI 辅助 |
+| 30 | 数据与同步 |
+| 40 | 操作 |
+| 100 | 插件 |
+
+- 分区按 `order` 升序排列，值相同时顺序取决于加载顺序，**不要**与内置分区取相同值
+- 未声明或非法 `order` 时按 `90` 处理
+- 禁用插件时其分区自动隐藏，启用后恢复；分区标题取 `titleKey` 译文，缺失时回退 `title`、`displayName`、`name`
+- 没有设置界面的插件可以不声明 `settingsSection`，此时用 `displayName` 作为列表显示名
+
+#### DOM 模板约定
+
+- `domTemplates` 的键必须是 `#` 开头的选择器，且该选择器在注入时已存在；否则会被记入 `missingMounts` 而不注入
+- 单文件插件的 `domMounts` 自动取自 `domTemplates` 的键；不声明 `domTemplates` 时插件以 `domMode: 'none'` 运行
+- 注入完成后才校验 `domIds`，最后调用 `init`。`init` 中可以直接 `document.getElementById`
+- 每次“禁用 → 启用”都会重新注入模板，旧节点已销毁。事件监听不要只绑在 `init`，应把绑定逻辑抽成函数并在 `onEnable` 中复用（或改用挂载容器上的事件委托）
+- 插件内容只能写进自己的挂载点，不要直接操作 `#settings-modal` 内的其他结构
+
+#### 常用开发范式
+
+**配置的读取、保存与重置**
+
+```js
+(function () {
+    var KEY = '2048-plugin-my-plugin';
+    var DEFAULT_STATE = { threshold: 1024, enabled: true };
+    var state = Object.assign({}, DEFAULT_STATE);
+
+    function loadState() {
+        var stored = window.StorageSchema.read(KEY);
+        if (stored.ok && stored.data) state = Object.assign({}, DEFAULT_STATE, stored.data);
+    }
+
+    function saveState() {
+        window.StorageSchema.write(KEY, state);
+    }
+
+    function applyState() {
+        var input = document.getElementById('my-plugin-threshold');
+        if (input) input.value = String(state.threshold);
+    }
+
+    function handleReset() {
+        state = Object.assign({}, DEFAULT_STATE);
+        saveState();
+        applyState();
+    }
+
+    function init() {
+        loadState();
+        applyState();
+        if (window.ModuleHooks) window.ModuleHooks.on('settings:reset', handleReset);
+    }
+
+    window.myPlugin = {
+        name: 'myPlugin',
+        version: '1.0.0',
+        domTemplates: {
+            '#settings-module-myPlugin':
+                '<input id="my-plugin-threshold" type="number" class="w-20 px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white rounded-md border border-gray-300 dark:border-gray-600 text-xs">'
+        },
+        domIds: ['my-plugin-threshold'],
+        settingsSection: { id: 'myPlugin', title: 'My Plugin', icon: 'fa-solid fa-sliders', order: 50 },
+        init: init,
+        onEnable: init
+    };
+})();
+```
+
+`settings:reset` 是全局“恢复默认设置”的入口，插件应把自身配置也重置，避免用户重置后仍保留插件修改。
+
+**自定义弹窗**
+
+弹窗模板挂在 `#module-dom-root`，根节点用 `role="dialog"`，内层第一个子元素必须带 `scale-95 opacity-0`，否则 `showModal` 没有过渡动画：
+
+```js
+domTemplates: {
+    '#module-dom-root': [
+        '<div id="my-plugin-modal" role="dialog" aria-modal="true" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden">',
+        '  <div class="relative bg-gray-50 dark:bg-dark-surface rounded-lg p-6 w-full max-w-md shadow-xl transform transition-all duration-300 scale-95 opacity-0">',
+        '    <h2 class="text-xl font-bold text-secondary dark:text-dark-text mb-3" data-i18n="myPluginTitle"></h2>',
+        '    <p class="text-sm text-gray-600 dark:text-dark-muted" data-i18n="myPluginBody"></p>',
+        '    <div class="flex justify-end mt-5">',
+        '      <button id="my-plugin-close" type="button" class="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-sm" data-i18n="done"></button>',
+        '    </div>',
+        '  </div>',
+        '</div>'
+    ].join('')
+}
+```
+
+```js
+function openMyModal() {
+    if (typeof window.showModal === 'function') window.showModal('my-plugin-modal');
+}
+
+function closeMyModal() {
+    if (typeof window.hideModal === 'function') window.hideModal('my-plugin-modal');
+}
+
+function setupModal() {
+    var button = document.getElementById('my-plugin-close');
+    if (button) button.addEventListener('click', closeMyModal);
+    if (typeof window.registerModuleModal === 'function') {
+        window.registerModuleModal('my-plugin-modal', {
+            isOpen: function (modal) { return !modal.classList.contains('hidden'); },
+            close: closeMyModal,
+            lockScroll: true,
+            blocksMove: true
+        });
+    }
+}
+```
+
+注册 `blocksMove: true` 后，弹窗打开时方向键不会移动棋盘，Esc 与浏览器返回键会自动走 `close`。
+
+**事件订阅与钩子**
+
+```js
+var scope = null;
+
+function bindEvents() {
+    if (scope) return;
+    scope = window.ModuleHooks.createScope();
+    scope.on('game:merge', function (payload) {
+        if (payload && payload.value >= 1024) { /* 大数合并时做点什么 */ }
+    });
+    scope.on('game:init', function () { /* 新开局时重置插件 UI */ });
+    scope.registerHook('game:allowModalMove', function () {
+        var modal = document.getElementById('my-plugin-modal');
+        return !!(modal && !modal.classList.contains('hidden'));
+    });
+}
+
+function unbindEvents() {
+    if (scope) {
+        scope.dispose();
+        scope = null;
+    }
+}
+```
+
+- `emit` 同步调用订阅者，单个处理器抛错会被捕获并打印警告，不影响其他订阅
+- `on(name, handler, { replay: true })` 可立即拿到最近一次带 `retain` 的事件载荷（如 `game:message`）
+- 钩子按 `priority` 从大到小执行，返回首个非 `undefined` 值
+
+**复用内置能力**
+
+```js
+if (window.soundEffects) window.soundEffects.play('win');
+
+var rows = window.gameState.grid.length;
+var chance = (typeof config !== 'undefined' && config.difficultySettings)
+    ? config.difficultySettings.easy.fourProbability
+    : null;
+
+window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
+    if (window.dataTransfer) window.dataTransfer.exportGameData();
+});
+```
+
+延迟加载的内置模块先 `loadOnDemand` 再使用，并用 `if (window.xxx)` 守卫。
+
+**与设置页风格保持一致**
+
+```html
+<div class="flex flex-wrap items-center justify-between gap-2 px-2 py-2 text-left">
+    <span class="text-sm text-gray-700 dark:text-dark-muted" data-i18n="myPluginLabel"></span>
+    <input type="number" class="w-20 px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white rounded-md border border-gray-300 dark:border-gray-600 text-xs">
+    <button type="button" class="px-3 py-1 bg-primary hover:bg-primary/90 text-white rounded-md text-xs transition-colors" data-i18n="myPluginButton"></button>
+</div>
+```
+
+- 文本色：`text-gray-700 dark:text-dark-muted`；辅助说明：`text-xs text-gray-500 dark:text-dark-muted`
+- 输入框：`bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md`
+- 主按钮：`bg-primary hover:bg-primary/90 text-white rounded-md`；次要按钮：`bg-gray-300 dark:bg-gray-700`
+- 下拉框优先用原生 `<select>`；若复用页面已有的 `.custom-select` 结构，插入后需调用 `window.customSelect.init()` 绑定事件并同步选中项
+- 需要分隔线时给元素加 `data-divider="none"` 可跳过自动分隔线
+
+#### 多语言
+
+- `i18n` 字段支持 `zh` / `en` / `ja`，注册时会立即刷新页面上所有 `data-i18n` 节点，无需手动调用
+- 静态文案优先用属性：`<span data-i18n="myPluginLabel"></span>`
+- `data-i18n-mode` 可控制写入方式：默认 `text`（替换整个元素文本）、`span-text`（写入内部 `<span>`）、`icon+text`（保留图标，只替换文本）
+- 动态文本用 `window.i18n.t('key')`，缺失时返回 `[key]` 形式，便于发现漏翻
+- 回退顺序：当前语言 → 插件当前语言 → 内置 `zh` → 插件 `zh` → `[key]`；`t(key, params)` 按 `{name}` 形式替换，同名占位符只替换第一处
+- 目录插件的文案文件是普通脚本，直接调用 `window.i18n.registerPluginTranslations('<name>', { zh, en, ja })`，加载器会在插件脚本之前执行它
+- 单文件插件把同样的对象放进 `i18n` 字段即可，不加载额外文件
+- 语言切换没有对外事件；由 JS 生成并缓存的文本需要自行在切换后重新渲染，静态 `data-i18n` 节点会自动更新
+
+#### 数据持久化
+
+- 优先使用 `StorageSchema.read(key)` / `write(key, value)`：写入会自动附加格式版本字段，读取返回 `{ ok, data, reason }`
+- `read` 未命中时 `ok` 为 `false`、`reason` 为 `missing`，不要直接当作空对象使用
+- 旧数据没有版本字段时返回 `legacy: true`，可据此做迁移；`reason: 'future'` 表示数据来自更高版本，不要强行覆盖
+- 存储 key 用 `2048-plugin-<name>` 前缀，避免与游戏设置（`2048-setting-*`）和插件安装记录（`2048-installed-plugins`）混淆
+- 只存可 JSON 序列化的数据（不存函数、DOM、循环引用）；`localStorage` 容量有限，大对象应自行裁剪
+- 不要整表清空 `localStorage`，也不要覆盖其他 key
+
+#### 监听游戏事件
+
+通过 `ModuleHooks` 订阅游戏与设置事件：
+
+| 事件 | 触发时机 | payload |
+|------|---------|---------|
+| `game:move` | 每次有效移动 | `{ direction }` |
+| `game:merge` | 发生合并 | `{ value }` |
+| `game:win` / `game:loss` | 达成 2048 / 无路可走 | 无 |
+| `game:message` | 结算与提示浮层显示/隐藏 | `{ visible, shareVisible }` |
+| `game:pause` / `game:resume` | 暂停 / 继续 | 无 |
+| `game:init` / `game:restart` | 初始化 / 重新开始 | 无 |
+| `settings:reset` | 用户重置所有设置 | 无 |
+| `theme:changed` | 主题切换完成 | 无 |
+| `plugin:enabled` / `plugin:disabled` | 插件启停 | `{ name }` |
+
+- 描述见上表；`emit` 同步执行所有订阅者，单个订阅者抛错会被捕获并打印警告，不影响其他订阅
+- `on(name, handler, { replay: true })` 会立即收到最近一次带 `retain` 的事件载荷（如 `game:message`）
+- 需要清理多个订阅时用 `var scope = ModuleHooks.createScope()`，在 `destroy` 中调用 `scope.dispose()`
+- `settings:reset` 是插件恢复默认值的统一入口，建议都监听
+- 可用钩子：`input:action`（`ctx = { action, event }`，返回 `true` 表示已处理）、`theme:apply`（`ctx = { theme, silent }`）、`game:allowModalMove`（返回 `true` 允许弹窗打开时移动）
+
+#### 弹窗与样式
+
+需要自己的弹窗时，复用页面现有结构即可：
+
+- 根节点 `role="dialog"`，内层第一个子元素带 `scale-95 opacity-0`，`showModal(id)` / `hideModal(id)` 才有过渡效果
+- 弹窗挂在 `#module-dom-root`，根节点建议 `z-50`、背景 `bg-black/50`
+- `data-modal-layout` 控制布局重构：`manual` 由插件自行控制、`none` / `off` 跳过自动处理、`scroll` / `fixed` / `force` 强制「固定标题 + 滚动区」、缺省时只处理带 `overflow-y-auto` 的卡片
+- 需要固定标题 + 独立滚动区时，在根节点加 `data-modal-layout="manual"` 并手动写 `.modal-header` 与 `[data-modal-body]`
+- 标题下不需要分隔线时给根节点加 `data-modal-divider="none"`
+- 需要接入 Esc、浏览器返回键与滚动锁时，调用 `registerModuleModal(id, { isOpen, close, lockScroll, blocksMove })`
+- 单文件插件用 `css` 字段写内联样式（会注入 `<style data-installed-plugin="<name>">`）；目录插件用 `styles: [{ name, href, required, versionVar }]` 引用独立 CSS，并在样式首行写 `:root { --module-css-<name>-version: 1.0; }` 配合 `versionVar` 做版本校验
+- 深色模式用 Tailwind 的 `dark:` 前缀；配色优先使用 `primary` / `secondary` / `dark-surface` / `dark-muted` 等既有色板
+- 可用颜色：`primary`（#faa31b）、`secondary`（#8f7a66）、`easy` / `medium` / `hard`，深色对应 `dark-bg` / `dark-surface` / `dark-primary` / `dark-secondary` / `dark-text` / `dark-muted`
+- 字体族 `font-game` 为游戏主字体，正文默认继承页面字体
+- 避免全局通配选择器与 `!important`，样式尽量收敛到插件挂载点内
+
+#### 调试与排错
+
+| 现象 | 常见原因 | 处理 |
+|------|---------|------|
+| 安装提示无效 | 未赋值 `__installedPluginDefinition`、`name` 不合法、脚本报错 | 看控制台异常，核对 `name` 规则 |
+| 提示重复 | `name` 与内置模块或目录插件重名 | 换名；已安装的单文件插件同名会走更新流程 |
+| 列表中显示「加载失败」 | 语法错误、导出名与 `check` 不一致 | 修正后重新加载页面 |
+| 设置分区空白 | `domTemplates` 键不是 `#` 选择器，或 `settingsSection.id` 与挂载点不一致 | 挂载点必须是 `#settings-module-<id>` |
+| 禁用后再启用按钮无响应 | 事件绑定在已被移除的旧节点上 | 把绑定抽成函数并在 `onEnable` 重新执行 |
+| 更新后界面仍是旧内容 | 新版 `init` 依赖旧节点，或未重新渲染 | 确保 `onEnable` 可独立初始化；必要时在更新确认后重新打开设置页 |
+| 语言切换后文案不变 | 文本由 JS 生成并缓存 | 改用 `data-i18n`，或在切换后重新渲染 |
+
+可用调试入口：
+
+- `window.debugMode = true`：输出模块加载日志
+- `window.PluginManager.list()`：查看插件的启用 / 加载 / 状态
+- `window.ModuleLoader.getStatus(name)`：查看单个模块的加载状态
+- `window.ModuleLoader.getFailure(name)` / `getFailures()`：读取加载失败原因
+- `window.ModuleLoader.getStyleFailures()`：查看样式加载失败项
+- `window.ModuleLoader.getResult()`：最近一次完整加载结果
+- `window.ModuleLoader.isDomInjected(name)` / `getDomInfo(name)`：检查 DOM 模板是否注入成功
+- `window.PluginInstaller.listInstalled()`：查看已安装的单文件插件
+- `PluginManager.list()` 中 `status` 为 `pending` 表示尚未加载，`failed` 表示加载失败，`success` 表示运行中
+
+#### 性能与清理
+
+- 禁用或卸载时清除所有 `setTimeout` / `setInterval` / `requestAnimationFrame`，以及 `MutationObserver`、`ResizeObserver`
+- 全局事件监听（`document` / `window`）必须在 `destroy` 中移除，否则会随每次启停不断累积
+- 不要在插件里轮询游戏状态，优先订阅 `game:move` / `game:merge` 等事件
+- 批量插入节点时先用 `DocumentFragment` 组装，再一次性挂载
+- 频繁更新 UI 时合并到一帧内完成（`requestAnimationFrame`），避免布局抖动
+- 避免修改 `#settings-modal`、`#game-container` 等核心节点的结构，只在自身挂载点内操作
+
+#### 版本与更新
+
+- `version` 会显示在插件管理列表中，建议使用语义化版本，功能变更后递增
+- 单文件插件按 `name` 识别：同名导入视为更新，会提示确认并从旧版本切换到新版本；更新时旧版本的 `onDisable` / `destroy` 会先执行
+- 更新只替换插件定义与源码，启用/禁用状态保持不变；若新版本改了 `settingsSection.id`，旧分区会被移除并新建
+- 目录插件更新直接改文件并提升脚本内的版本常量；重名模块仍会被拒绝
+- 卸载单文件插件会执行 `onDisable` / `destroy`，删除本地记录、释放 Blob 并注销模块，立即生效
+
 ### 生命周期与 API
 
-加载顺序：
+#### 首次加载
 
-1. 加载脚本，注册 i18n 与样式
+1. 加载脚本，注册 i18n，加载样式
 2. 将 `domTemplates` 注入 `domMounts`
 3. 校验 `check` / `domIds` / `isDomReady`
 4. 调用 `init`
-5. 禁用时调用 `onDisable` → `destroy`；重新启用时调用 `onEnable`
 
-插件可直接使用的全局 API：
+#### 禁用与启用
 
-- `window.i18n.t(key, params)`：读取翻译
-- `window.i18n.registerPluginTranslations(name, { zh, en, ja })`：注册插件文案
-- `window.StorageSchema.read(key)` / `write(key, value)`：带格式版本号的本地存储读写
-- `window.ModuleHooks.on(event, handler)` / `emit(event, payload)`：模块事件，如 `settings:reset`、`plugin:enabled`
-- `window.settingsDividers.refresh()`：DOM 变化后刷新设置页分隔线
-- `window.showModal(id)` / `hideModal(id)`：打开/关闭弹窗，自动处理弹窗栈与返回键
-- `window.PluginManager`：`list` / `enable` / `disable` / `register` / `registerMany`
-- `window.ModuleLoader.registerPlugin(entry)`：运行时注册一个模块或插件
+- 禁用：调用 `onDisable` → `destroy` → 移除注入的 DOM → 隐藏设置分区 → 把禁用状态写入本地存储（刷新后也不会加载）
+- 启用（脚本已加载）：重新注入 DOM → 调用 `onEnable`（不会再调用 `init`）
+- 启用（刷新后处于禁用状态）：按需重新加载脚本，完整走一遍“首次加载”
+- 因此 `onEnable` 必须能独立完成 UI 初始化，不能依赖 `init` 里一次性的绑定
+
+#### 生命周期钩子
+
+| 钩子 | 调用时机 | 典型用途 |
+|------|---------|---------|
+| `init` | 首次加载、DOM 注入完成 | 读取状态、渲染、绑定事件 |
+| `onEnable` | 被重新启用 | 重建 UI 绑定、恢复状态 |
+| `onDisable` | 被禁用 | 解绑事件、还原对游戏的修改 |
+| `destroy` | 禁用或卸载 | 释放订阅、清理定时器 |
+| `isDomReady` | 注入后校验 | 返回布尔值，判断依赖节点是否齐全 |
+
+#### 可用 API 一览
+
+以下接口都挂在 `window` 上，插件脚本加载完成后即可直接调用；标注返回 `Promise` 的接口需要 `await` 或 `.then`。
+
+**模块与插件管理：`window.ModuleLoader`**
+
+| 方法 | 说明 |
+|------|------|
+| `load(name)` | 加载指定模块，返回 `Promise` |
+| `loadOnDemand(name, force)` | 按需加载模块，`force` 可忽略禁用状态；返回 `Promise` |
+| `loadAll()` | 加载清单内全部模块，返回 `Promise` |
+| `registerPlugin(entry)` | 运行时注册插件，返回规范化条目；`entry` 字段见[模块声明的常用字段](#安装插件) |
+| `registerPlugins(entries)` | 批量注册，返回成功注册的条目数组 |
+| `unregisterPlugin(name)` | 注销第三方插件，返回布尔值；内置模块不可注销 |
+| `injectDom(name)` | 重新注入模块的 DOM 模板，返回 `Promise<boolean>` |
+| `removeDom(name)` | 移除模块注入的 DOM，返回移除数量 |
+| `isLoaded(name)` | 脚本是否已加载并初始化 |
+| `getStatus(name)` | 模块状态：`success` / `failed` / `pending` / `not-found` 等（插件是否禁用看 `isPluginDisabled`） |
+| `isModuleAvailable(name)` | 模块是否可用（含降级判断） |
+| `getModuleInfo(name)` | 单个模块的详细信息 |
+| `getManifestEntries()` | 当前清单条目（含运行时注册的插件） |
+| `getRuntimePlugins()` | 仅运行时注册的插件条目 |
+| `getManifestInfo()` / `getResult()` / `isLoadAllSettled()` | 清单版本、最近一次加载结果、是否已完成首次加载 |
+| `getInjectedModules()` / `isDomInjected(name)` / `getDomInfo(name)` | DOM 注入情况 |
+| `getFailure(name)` / `getFailures()` / `getRequiredFailures()` / `getOptionalFailures()` / `getStyleFailures()` | 各类失败信息 |
+| `getUnavailableModules()` | 不可用模块列表 |
+| `setPluginDisabled(name, disabled)` / `isPluginDisabled(name)` / `getDisabledPlugins()` | 插件启停状态，写入 `2048-disabled-plugins` |
+| `registerFallback(name, value)` / `getOrFallback(name, fallback)` | 模块不可用时的降级实现 |
+| `getLoadOnModules(anchor, eventName)` | 查询某个延迟加载触发点绑定的模块 |
+| `getPluginBaseUrl()` | 插件目录的绝对地址 |
+| `currentLoading` | 当前正在加载的模块名，空闲为 `null` |
+
+**插件管理：`window.PluginManager`**
+
+| 方法 | 说明 |
+|------|------|
+| `list()` | 返回第三方插件数组：`{ name, displayName, export, enabled, loaded, status, settingsSection }` |
+| `enable(name)` | 启用插件，返回 `Promise<boolean>`；已加载时重新注入 DOM 并调用 `onEnable` |
+| `disable(name)` | 禁用插件，返回布尔值；依次调用 `onDisable`、`destroy`，移除 DOM 并隐藏分区 |
+| `isEnabled(name)` | 是否为已启用的第三方插件 |
+| `register(entry)` / `registerMany(entries)` | 注册插件（等同 `ModuleLoader.registerPlugin` / `registerPlugins`） |
+| `refreshSections()` | 刷新设置页分隔线 |
+| `version` | 当前版本号 |
+
+**插件安装：`window.PluginInstaller`**
+
+| 方法 | 说明 |
+|------|------|
+| `installFromSource(source)` | 从源码字符串安装或更新插件，返回 `Promise<name>` |
+| `uninstall(name, options)` | 卸载单文件插件，默认二次确认，`options.confirm === false` 可跳过；立即注销模块并移除分区，返回布尔值 |
+| `listInstalled()` | 返回已安装记录：`[{ name, version }]` |
+| `version` / `init()` | 版本号与初始化入口 |
+
+**插件面板：`window.pluginPanel`**
+
+| 方法 | 说明 |
+|------|------|
+| `open()` / `close()` | 打开/关闭插件管理弹窗 |
+| `render()` | 重新渲染插件列表（保留现有节点，用于就地同步状态） |
+| `version` / `init()` | 版本号与初始化入口 |
+
+**国际化：`window.i18n`**
+
+| 方法 | 说明 |
+|------|------|
+| `t(key, params)` | 读取翻译；`params` 用于替换 `{name}` 这类占位符；缺失返回 `[key]` |
+| `getLang()` | 当前语言：`zh` / `en` / `ja`（`auto` 会解析为实际语言） |
+| `setLang(lang)` | 切换语言并刷新页面文本，返回布尔值 |
+| `registerPluginTranslations(name, data)` | 注册插件文案（`{ zh, en, ja }`），注册后立即刷新 `data-i18n` 节点 |
+| `updateAllTranslations()` | 手动重新应用所有 `data-i18n` 文本 |
+| `updateDynamicContent()` | 刷新模式、难度、分数等动态文案 |
+| `clearTranslationCache()` | 清空翻译缓存 |
+| `registerModule(name)` | 注册 i18n 内置模块表，仅供内置模块使用，插件请用 `registerPluginTranslations` |
+| `version` / `init()` | 版本号与初始化入口 |
+
+**事件总线：`window.ModuleHooks`**
+
+| 方法 | 说明 |
+|------|------|
+| `on(name, handler, options)` | 订阅事件，返回取消函数；`options.replay === true` 时立即收到最近一次带 `retain` 的载荷 |
+| `off(name, handler)` | 取消订阅 |
+| `emit(name, payload, options)` | 派发事件；`options.retain === true` 会保留最后一次载荷 |
+| `getLast(name)` | 读取被保留的载荷 |
+| `registerHook(name, handler, priority)` | 注册可拦截的钩子，数值越大越优先，返回取消函数 |
+| `invokeHook(name, ctx, fallback)` | 依次调用钩子，首个非 `undefined` 返回值生效 |
+| `reduce(name, initial, ctx)` | 依次归约钩子返回值 |
+| `createScope()` | 创建订阅作用域：`scope.on` / `scope.registerHook` / `scope.emit` / `scope.invokeHook` / `scope.dispose()` |
+| `version` | 当前版本号 |
+
+事件名与载荷见上一节「监听游戏事件」。内置钩子包括 `input:action`、`theme:apply`、`game:allowModalMove`。
+
+**本地存储：`window.StorageSchema` 与 `window.SettingStore`**
+
+| API | 说明 |
+|-----|------|
+| `StorageSchema.read(key)` | 返回 `{ ok, data, reason }`；`reason` 可能为 `missing`、`empty`、`parse`、`shape`、`version`、`future`、`unavailable`；旧数据无版本字段时返回 `legacy: true` |
+| `StorageSchema.write(key, value)` | 对对象写入 `JSON.stringify` 并附加格式版本字段（数组等非对象值原样写入） |
+| `StorageSchema.FORMAT_VERSION` / `VERSION_FIELD` | 当前格式版本与版本字段名 |
+| `StorageSchema.notifySaveCorrupted(reason, version)` | 弹出存档损坏提示 |
+| `SettingStore.get(key)` / `set(key, value)` | 读写单个游戏设置；键名需带 `2048-setting-` 前缀，旧键名（如 `2048-theme`）会自动映射，值按字符串原样存储 |
+| `SettingStore.getAll()` / `keys()` | 读取全部设置键值（键为完整存储键） |
+| `SettingStore.remove(key)` / `removeAll()` | 删除单个或全部设置 |
+| `SettingStore.resolveKey(key)` / `migrate()` | 旧键名映射与迁移 |
+| `window.SETTING_PREFIX` | 设置键前缀 `2048-setting-`，设置值以字符串存储 |
+
+**弹窗、模块加载与设置页**
+
+| API | 说明 |
+|-----|------|
+| `showModal(id)` / `hideModal(id)` | 打开/关闭弹窗，处理弹窗栈、焦点与过渡动画 |
+| `registerModuleModal(id, options)` | 注册弹窗行为：`{ isOpen, close, lockScroll, blocksMove }` |
+| `getModuleModal(id)` | 读取已注册的弹窗配置 |
+| `isBlockingModuleModalOpen()` | 是否有声明 `blocksMove: true` 的弹窗处于打开状态，游戏移动会据此拦截 |
+| `ensureModules(names)` | 确保指定模块已加载，返回 `Promise` |
+| `ensureSettingsModules()` | 加载所有在设置页点击时触发的延迟模块 |
+| `modulesReadyPromise` | 首次模块加载完成的 `Promise` |
+| `settingsDividers.refresh()` | DOM 变化后重算设置页分隔线与间距 |
+| `settingsDividers.init()` | 重新初始化分隔线监听 |
+| `debugMode` | 设为 `true` 后模块加载过程输出日志 |
+
+弹窗结构约定：根节点为 `role="dialog"`，内层第一个子元素带 `scale-95 opacity-0`；`data-modal-layout="manual"` 表示自行控制布局，`data-modal-layout="none"` 跳过自动重构，`data-modal-divider="none"` 去掉标题下划线。
+
+**游戏状态与控制**
+
+`window.gameState` 是游戏运行状态，修改后需调用 `window.saveGameState()` 才会持久化：
+
+| 字段 | 说明 |
+|------|------|
+| `grid` | 二维数组，元素为方块数值，`0` 表示空 |
+| `gridSize` / `gridRows` / `gridCols` | 网格尺寸（正方形时三者一致） |
+| `score` / `bestScore` | 当前分数 / 最高分 |
+| `gameOver` / `gameWon` / `isPaused` / `isEndlessMode` | 结束、胜利、暂停、无尽模式标记 |
+| `difficulty` | `easy` / `medium` / `hard` |
+| `history` | 撤销栈，最多保存 `config.maxUndoSteps` 步 |
+| `gpuAccelerationEnabled` / `tileAnimationEnabled` / `tileAppearAnimationEnabled` / `tileMoveAnimationEnabled` / `tileMergeAnimationEnabled` / `scorePopAnimationEnabled` | 动画开关 |
+| `vibrationEnabled` / `vibrationMergeEnabled` / `vibrationWinEnabled` / `vibrationLossEnabled` | 振动开关 |
+
+其他游戏入口：
+
+| API | 说明 |
+|-----|------|
+| `config` | 游戏配置对象（内联脚本顶层 `const`，**不是** `window` 属性）。用 `typeof config !== 'undefined'` 守卫后访问 |
+| `config.difficultySettings` | `{ easy, medium, hard }`，每项含 `fourProbability`、`scoreMultiplier` |
+| `config.winningValue` / `initialTiles` / `maxUndoSteps` / `touchThreshold` / `animationDuration` | 胜利目标、初始方块数、最大撤销步数、触摸阈值、动画时长 |
+| `saveGameState()` | 保存当前状态到本地存储 |
+| `move(direction)` | 执行一次移动，`direction` 为 `up` / `down` / `left` / `right` |
+| `togglePause()` | 暂停 / 继续游戏 |
+| `initGame(isEndlessMode, gridRows, gridCols)` | 按指定参数重新开局 |
+| `window.elements` | 常用 DOM 节点映射（`gridContainer`、`tileContainer`、`scoreDisplay`、`bestScoreDisplay`、`gameMessage`、`pauseMenu` 等） |
+| `gameVersions` | 只读属性，在控制台输出所有模块版本 |
+
+**内置模块的公开对象**
+
+这些对象随模块加载可用。其中 `customTheme`、`dataTransfer`、`aiRequest`、`webrtcSync`、`pluginPanel` 属于延迟加载模块，首次使用前需 `ModuleLoader.loadOnDemand(name)` 或 `ensureModules([name])`，并做存在性判断；`bluetooth-sync.js` 未在清单中注册，默认不会加载。内部实现可能随版本调整，不建议依赖未列出的成员。
+
+| 对象 | 常用成员 |
+|------|---------|
+| `window.customTheme` | `setupThemeCustomizer` / `loadCustomTheme` / `resetCustomTheme` / `activate` / `clearApplied` / `resetAll` / `updatePaletteRow` |
+| `window.customSelect` | `init` / `refresh` / `closeAll` / `close` / `expand` / `collapse` / `fallbackToNative` |
+| `window.soundEffects` | `play(scene)` / `sync` / `reset`，`scene` 为 `move` / `merge` / `win` / `loss` |
+| `window.tileFont` | `sync` / `reset` |
+| `window.keybindings` | `resolveAction` / `render` / `reset` / `isCapturing` |
+| `window.fullscreenMode` | `init` |
+| `window.dataTransfer` | `exportGameData` / `importGameData` / `exportGameDataAsLink` / `exportGameDataAsFile` / `copyDataToClipboard` / `autoImportFromUrl` |
+| `window.aiRequest` | `getConfig` / `saveConfig` / `validateConfig` / `sendRequest` / `setupSettings` |
+| `window.aiAnalysis` | `setupAiAnalysis` / `analyzeGameState` / `requestGameAnalysis` |
+| `window.webrtcSync` | `instance`（连接实例）、`init` |
+
+内置模块会额外暴露 `window.<模块名>Version` 版本字符串，便于插件做兼容性判断；单文件插件可通过 `window.<name>.version` 或 `PluginInstaller.listInstalled()` 获取自身版本。
+
+两种形态都运行在页面主上下文中，可直接使用上述任何全局 API。区别在于单文件插件会被 Blob 化加载，不能用相对路径引用图片、字体等附属资源，需要内联成 data URI 或使用绝对地址。
 
 ### 插件示例
 
@@ -484,7 +1093,8 @@ window.__installedPluginDefinition = {
 - 插件拥有页面完整权限（可读写本地存储、发起网络请求），请仅安装可信插件
 - 插件脚本与页面共享全局作用域，建议使用 IIFE 包裹或使用唯一变量名，避免与其他模块冲突
 - 单文件插件保存在浏览器本地存储中，清除站点数据会一并移除
-- 插件名与已注册模块重名时会被拒绝；卸载后需刷新页面才能彻底移除
+- 插件名与已注册的目录模块重名时会被拒绝；单文件插件重名导入会走更新流程
+- 禁用状态会被持久化，刷新后仍保持禁用，需在插件管理中手动启用
 - 插件加载失败不会影响游戏本体，列表中会显示「加载失败」
 
 ## 键盘快捷键
