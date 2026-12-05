@@ -1,5 +1,5 @@
 const SW_VERSION = '1.0';
-const CACHE_VERSION = '3.5.0-pre.1-pwa.2';
+const CACHE_VERSION = '3.5.0-pre.2-pwa.1';
 const APP_CACHE = '2048-app-' + CACHE_VERSION;
 const RUNTIME_CACHE = '2048-runtime-' + CACHE_VERSION;
 const APP_SHELL = [
@@ -16,6 +16,7 @@ const APP_SHELL = [
     './css/modules/ai-analysis.css',
     './css/modules/custom-select.css',
     './css/modules/custom-theme.css',
+    './css/modules/max-tile-easter-egg.css',
     './css/modules/webrtc-sync.css',
     './features/ai-analysis.js',
     './features/ai-autoplay.js',
@@ -28,6 +29,7 @@ const APP_SHELL = [
     './features/fullscreen-mode.js',
     './features/i18n.js',
     './features/keybindings.js',
+    './features/max-tile-easter-egg.js',
     './features/manifest.js',
     './features/module-bridge.js',
     './features/module-events.js',
@@ -36,6 +38,7 @@ const APP_SHELL = [
     './features/plugin-manager.js',
     './features/plugin-panel.js',
     './features/plugin-installer.js',
+    './features/plugin-storage.js',
     './features/settings-dividers.js',
     './features/share-victory.js',
     './features/sound-effects.js',

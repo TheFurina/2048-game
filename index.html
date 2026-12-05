@@ -186,7 +186,7 @@
     <script src="./features/module-loader.js"></script>
     <script src="./features/module-events.js"></script>
     <script>
-        const gameVersion = '3.5.0-pre.1';
+        const gameVersion = '3.5.0-pre.2';
         window.gameVersion = gameVersion;
         function loadCssVersion() {
             try {
@@ -771,7 +771,7 @@
                 isDebugMode = !isDebugMode;
                 console.log(`Debug mode ${isDebugMode ? 'enabled' : 'disabled'}`);
                 if (isDebugMode) {
-                    console.log('Debug commands:\n- "novib" - Simulate no vibration support\n- "vib" - Restore vibration support\n- "rotatehint" - Show the rotate-to-portrait hint\n- "win" - Trigger game win\n- "loss" - Trigger game over\n- "exitDebug" - Exit debug mode');
+                    console.log('Debug commands:\n- "novib" - Simulate no vibration support\n- "vib" - Restore vibration support\n- "rotatehint" - Show the rotate-to-portrait hint\n- "win" - Trigger game win\n- "loss" - Trigger game over\n- "egg" - Show the max tile easter egg\n- "exitDebug" - Exit debug mode');
                 }
                 return 'Debug mode command executed';
             }
@@ -882,6 +882,35 @@
                 }
             }
         });
+        Object.defineProperty(window, 'egg', {
+            get: function() {
+                if (isDebugMode) {
+                    if (window.maxTileEasterEgg && typeof window.maxTileEasterEgg.trigger === 'function') {
+                        window.maxTileEasterEgg.trigger();
+                        console.log('Max tile easter egg triggered');
+                        return 'Max tile easter egg triggered';
+                    }
+                    if (window.ModuleLoader && typeof window.ModuleLoader.loadOnDemand === 'function') {
+                        window.ModuleLoader.loadOnDemand('maxTileEasterEgg').then(function() {
+                            if (window.maxTileEasterEgg && typeof window.maxTileEasterEgg.trigger === 'function') {
+                                window.maxTileEasterEgg.trigger();
+                                console.log('Max tile easter egg triggered');
+                            } else {
+                                console.log('Max tile easter egg module not loaded');
+                            }
+                        }).catch(function() {
+                            console.log('Max tile easter egg module not loaded');
+                        });
+                        return 'Loading max tile easter egg...';
+                    }
+                    console.log('Max tile easter egg module not loaded');
+                    return 'Max tile easter egg module not loaded';
+                } else {
+                    console.log('Please enable debug mode first with gameDebug');
+                    return 'Debug mode not enabled';
+                }
+            }
+        });
         Object.defineProperty(window, 'exitDebug', {
             get: function() {
                 if (isDebugMode) {
@@ -944,6 +973,9 @@
                 const modal = document.getElementById(modalId);
                 if (modal && isModalOpen(modalId, modal)) {
                     const hook = typeof window.getModuleModal === 'function' ? window.getModuleModal(modalId) : null;
+                    if (hook && typeof hook.beforeClose === 'function' && hook.beforeClose(modal) === false) {
+                        return 'blocked';
+                    }
                     if (hook && typeof hook.close === 'function') {
                         hook.close(modal);
                         removeOpenModal(modalId);
@@ -988,7 +1020,14 @@
             if (moduleHooks.invokeHook('input:isCapturing', {}, false) === true) return;
             const activeElement = document.activeElement;
             if (activeElement && activeElement.classList && activeElement.classList.contains('select-selected')) return;
-            if (!closeTopModal()) return;
+            const closeResult = closeTopModal();
+            if (closeResult === 'blocked') {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (closeResult !== true) return;
             e.preventDefault();
             e.stopPropagation();
             e.stopImmediatePropagation();
@@ -1471,6 +1510,19 @@
         let moveTimer = null;
         let mergeTimer = null;
         let removeTileTimers = {};
+        function cancelPendingMove() {
+            if (moveTimer) {
+                clearTimeout(moveTimer);
+                moveTimer = null;
+            }
+            if (mergeTimer) {
+                clearTimeout(mergeTimer);
+                mergeTimer = null;
+            }
+            Object.keys(removeTileTimers).forEach(id => clearTimeout(removeTileTimers[id]));
+            removeTileTimers = {};
+            moveInProgress = false;
+        }
         function scheduleMoveFinish(delay) {
             if (moveTimer) clearTimeout(moveTimer);
             moveTimer = setTimeout(() => {
@@ -1854,6 +1906,9 @@
                     elements.pauseMenu.removeEventListener('keydown', handleModalKeyDown);
                 }, 300);
             }
+            if (!window.__remoteSyncApply && window.webrtcSync && typeof window.webrtcSync.notifyGameEvent === 'function') {
+                window.webrtcSync.notifyGameEvent('pause');
+            }
         }
         function saveHistory(snapshot) {
             const gridCopy = snapshot ? snapshot.grid : cloneGrid(gameState.grid);
@@ -1954,6 +2009,11 @@
             }
         }
         function initGame(isEndlessMode = false, gridRows = gameState.gridRows, gridCols = gameState.gridCols) {
+            cancelPendingMove();
+            if (gameState.isPaused) {
+                gameState.isPaused = false;
+                hideModal('pause-menu');
+            }
             generateGridStyles(null, gridRows, gridCols);
             const previousBestScore = gameState.bestScore;
             gameState.gridRows = gridRows;
@@ -2479,16 +2539,20 @@
                 }
             }
         }
+        function continueGame() {
+            gameState.isEndlessMode = true;
+            gameState.gameWon = false;
+            generateRandomTile(true);
+            elements.modeDescription.textContent = i18n.t('modeDescription') + i18n.t('endlessModeDesc');
+            hideGameMessage();
+            updateDocumentTitle();
+            saveGameState();
+            if (!window.__remoteSyncApply && window.webrtcSync && typeof window.webrtcSync.notifyGameEvent === 'function') {
+                window.webrtcSync.notifyGameEvent('continue');
+            }
+        }
         function setupSettingsButtons() {
-            elements.gameMessageContinueButton.addEventListener('click', () => {
-                gameState.isEndlessMode = true;
-                gameState.gameWon = false;
-                generateRandomTile(true);
-                elements.modeDescription.textContent = i18n.t('modeDescription') + i18n.t('endlessModeDesc');
-                hideGameMessage();
-                updateDocumentTitle();
-                saveGameState();
-            });
+            elements.gameMessageContinueButton.addEventListener('click', continueGame);
             elements.gameMessageButton.addEventListener('click', () => {
                 hideGameMessage();
                 initGame(gameState.isEndlessMode, gameState.gridRows, gameState.gridCols);
@@ -2664,7 +2728,11 @@
                     window.resetModeButtonStates();
                 }
                 moduleHooks.emit('game:init');
-                return originalInitGame.apply(this, args);
+                const result = originalInitGame.apply(this, args);
+                if (!window.__remoteSyncApply && window.webrtcSync && typeof window.webrtcSync.notifyGameEvent === 'function') {
+                    window.webrtcSync.notifyGameEvent('init');
+                }
+                return result;
             };
         }
         function isValidSavedGameState(state) {
@@ -2747,6 +2815,7 @@
             } else {
                 initGame(false, 4, 4);
             }
+            window.__gameStateReady = true;
             updateDocumentTitle();
             updateUndoButtonState();
         }

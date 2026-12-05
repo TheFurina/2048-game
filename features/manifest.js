@@ -32,6 +32,17 @@ window.__modulesManifest = {
             moduleApiVersion: 2
         },
         {
+            name: 'pluginStorage',
+            src: 'plugin-storage.js',
+            required: false,
+            kind: 'builtin',
+            export: 'PluginStorage',
+            check: 'PluginStorage',
+            domMode: 'none',
+            dependsOn: ['i18n'],
+            moduleApiVersion: 2
+        },
+        {
             name: 'customSelect',
             src: 'custom-select.js',
             required: false,
@@ -295,7 +306,7 @@ window.__modulesManifest = {
             domMode: 'none',
             domMounts: [],
             domIds: [],
-            dependsOn: ['i18n'],
+            dependsOn: ['i18n', 'pluginStorage'],
             init: 'init',
             styles: [],
             moduleApiVersion: 2
@@ -312,6 +323,21 @@ window.__modulesManifest = {
             domIds: ['game-message-share-button'],
             dependsOn: ['i18n'],
             init: 'init',
+            moduleApiVersion: 2
+        },
+        {
+            name: 'maxTileEasterEgg',
+            src: 'max-tile-easter-egg.js',
+            required: false,
+            kind: 'builtin',
+            export: 'maxTileEasterEgg',
+            check: 'maxTileEasterEgg',
+            domMode: 'unified',
+            domMounts: ['#module-dom-root'],
+            domIds: ['max-tile-easter-egg-modal'],
+            dependsOn: ['i18n'],
+            init: 'init',
+            styles: [{ name: 'maxTileEasterEggCss', href: '../css/modules/max-tile-easter-egg.css', versionVar: '--module-css-max-tile-easter-egg-version', required: false }],
             moduleApiVersion: 2
         }
     ]

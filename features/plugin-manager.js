@@ -1,4 +1,4 @@
-const pluginManagerVersion = '1.0';
+const pluginManagerVersion = '1.1';
 window.pluginManagerVersion = pluginManagerVersion;
 (function () {
     'use strict';
@@ -88,6 +88,7 @@ window.pluginManagerVersion = pluginManagerVersion;
             return {
                 name: entry.name,
                 displayName: entry.displayName || null,
+                version: entry.version || null,
                 export: entry.export,
                 enabled: enabled,
                 loaded: loaded,

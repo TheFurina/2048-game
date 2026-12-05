@@ -1,4 +1,4 @@
-const shareVictoryVersion = '1.1';
+const shareVictoryVersion = '1.2';
 window.shareVictoryVersion = shareVictoryVersion;
 const shareVictoryDomTemplates = {
     '#game-message-actions': `
@@ -155,36 +155,46 @@ const shareVictoryDomTemplates = {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    async function share() {
-        const button = getButton();
-        if (!button || button.disabled) return;
-        const i18n = window.i18n;
-        const gameState = window.gameState || {};
-        button.disabled = true;
+    async function shareCanvas(canvas, options) {
+        const opts = options || {};
+        const button = opts.button || null;
+        if (button && button.disabled) return false;
+        if (button) button.disabled = true;
         try {
-            const canvas = generateCanvas();
             const blob = await canvasToBlob(canvas);
             const now = new Date();
             const pad = value => String(value).padStart(2, '0');
             const timestamp = '' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
-            const fileName = '2048-share-' + timestamp + '.png';
+            const fileName = (opts.filePrefix || '2048-share') + '-' + timestamp + '.png';
             const file = new File([blob], fileName, { type: 'image/png' });
-            const text = i18n.t('shareVictoryText', { score: gameState.score || 0 });
+            const text = opts.text || '';
             if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
                 try {
-                    await navigator.share({ files: [file], title: '2048', text: text });
-                    return;
+                    await navigator.share({ files: [file], title: opts.title || '2048', text: text });
+                    return true;
                 } catch (error) {
-                    if (error && error.name === 'AbortError') return;
+                    if (error && error.name === 'AbortError') return false;
                 }
             }
             downloadImage(blob, fileName);
+            return true;
         } catch (error) {
             console.warn('Failed to generate share image:', error);
-            alert(i18n.t('shareVictoryFailed'));
+            alert(opts.failureMessage || window.i18n.t('shareVictoryFailed'));
+            return false;
         } finally {
-            button.disabled = false;
+            if (button) button.disabled = false;
         }
+    }
+    function share() {
+        const button = getButton();
+        if (!button || button.disabled) return Promise.resolve(false);
+        const gameState = window.gameState || {};
+        return shareCanvas(generateCanvas(), {
+            button: button,
+            text: window.i18n.t('shareVictoryText', { score: gameState.score || 0 }),
+            failureMessage: window.i18n.t('shareVictoryFailed')
+        });
     }
     function init() {
         if (bound) return;
@@ -203,6 +213,10 @@ const shareVictoryDomTemplates = {
         init: init,
         setVisible: setVisible,
         share: share,
+        shareCanvas: shareCanvas,
+        generateCanvas: generateCanvas,
+        getTileColor: getTileColor,
+        fillRoundRect: fillRoundRect,
         domTemplates: shareVictoryDomTemplates
     };
     window.shareVictoryModuleLoaded = true;

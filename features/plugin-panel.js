@@ -14,7 +14,7 @@ const pluginPanelDomTemplates = {
                 <div id="plugin-panel-list" class="flex flex-col gap-2 text-left"></div>
                 <p class="text-xs text-gray-500 dark:text-dark-muted mt-3 text-left" data-i18n="pluginPanelHint"></p>
                 <div class="flex justify-center mt-6">
-                    <button id="close-plugin-manager-button" class="px-6 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-sm transition-colors flex items-center justify-center gap-2 w-[100px]"><i class="fa-solid fa-check"></i><span data-i18n="done"></span></button>
+                    <button type="button" id="plugin-install-button" class="px-6 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-sm transition-colors flex items-center justify-center gap-2 min-w-[140px]"><i class="fa-solid fa-file-arrow-up"></i><span data-i18n="pluginInstallButton"></span></button>
                 </div>
                 <button id="close-plugin-manager-x" class="text-secondary/60 hover:text-secondary focus:outline-none absolute top-3 right-3 text-xl dark:text-dark-muted dark:hover:text-white">
                     <i class="fa-solid fa-times"></i>
@@ -25,7 +25,8 @@ const pluginPanelDomTemplates = {
 let pluginPanelBound = false;
 function getPluginVersion(item) {
     const ex = window[item.export] || window[item.name];
-    return ex && ex.version ? String(ex.version) : '';
+    if (ex && ex.version) return String(ex.version);
+    return item.version ? String(item.version) : '';
 }
 function getPluginStatusKey(item) {
     if (!item.enabled) return 'pluginStatusDisabled';
@@ -119,11 +120,20 @@ function handlePluginListClick(event) {
     if (!button) return;
     const name = button.getAttribute('data-plugin-uninstall');
     if (!window.PluginInstaller || typeof window.PluginInstaller.uninstall !== 'function') return;
-    if (!window.PluginInstaller.uninstall(name)) return;
-    renderPluginPanel();
-    if (window.settingsDividers && typeof window.settingsDividers.refresh === 'function') {
-        window.settingsDividers.refresh();
-    }
+    const uninstallButton = button;
+    uninstallButton.disabled = true;
+    Promise.resolve(window.PluginInstaller.uninstall(name)).then(function (changed) {
+        if (!changed) {
+            uninstallButton.disabled = false;
+            return;
+        }
+        renderPluginPanel();
+        if (window.settingsDividers && typeof window.settingsDividers.refresh === 'function') {
+            window.settingsDividers.refresh();
+        }
+    }).catch(function () {
+        uninstallButton.disabled = false;
+    });
 }
 function updatePluginRowState(item) {
     const listNode = document.getElementById('plugin-panel-list');
@@ -208,7 +218,6 @@ function closePluginManagerModal() {
 function initPluginPanel() {
     renderPluginPanel();
     const openButton = document.getElementById('plugin-manager-button');
-    const closeButton = document.getElementById('close-plugin-manager-button');
     const closeX = document.getElementById('close-plugin-manager-x');
     if (closeX && window.i18n) closeX.setAttribute('aria-label', window.i18n.t('pluginPanelClose'));
     if (!pluginPanelBound && openButton) {
@@ -216,7 +225,6 @@ function initPluginPanel() {
         openButton.addEventListener('click', openPluginManagerModal);
         const listNode = document.getElementById('plugin-panel-list');
         if (listNode) listNode.addEventListener('click', handlePluginListClick);
-        if (closeButton) closeButton.addEventListener('click', closePluginManagerModal);
         if (closeX) closeX.addEventListener('click', closePluginManagerModal);
         if (typeof window.registerModuleModal === 'function') {
             window.registerModuleModal('plugin-manager-modal', {

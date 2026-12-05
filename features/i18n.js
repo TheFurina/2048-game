@@ -91,6 +91,10 @@ const translations = {
         pluginUninstallButton: '卸载',
         pluginUninstallConfirm: '确定卸载插件 {name}？刷新页面后彻底移除',
         pluginUninstallDone: '已卸载 {name}',
+        pluginStorageWriteError: '插件数据保存失败，本次安装、更新或卸载未生效。请检查浏览器存储权限后重试。',
+        pluginStorageQuotaError: '插件存储空间已满或被浏览器阻止，本次更改未生效。请清理浏览器存储空间或检查隐私模式后重试。',
+        pluginStorageMigrationError: '旧插件数据迁移失败，原数据仍保留在浏览器存储中。请清理存储空间后重新加载页面重试。',
+        pluginStorageReadError: '插件数据读取失败，请检查浏览器存储权限或可用空间后重新加载页面。',
         dataTransfer: '数据管理',
         exportData: '导出数据',
         importData: '导入数据',
@@ -223,6 +227,10 @@ const translations = {
         pluginUninstallButton: 'Uninstall',
         pluginUninstallConfirm: 'Uninstall plugin {name}? It is fully removed after a page refresh',
         pluginUninstallDone: 'Uninstalled {name}',
+        pluginStorageWriteError: 'Plugin data could not be saved. This install, update, or uninstall was not applied. Check browser storage permission and try again.',
+        pluginStorageQuotaError: 'Plugin storage is full or blocked by the browser. This change was not applied. Free storage space or check privacy mode and try again.',
+        pluginStorageMigrationError: 'Legacy plugin data could not be migrated. The original data is still kept in browser storage. Free space and reload to try again.',
+        pluginStorageReadError: 'Plugin data could not be read. Check browser storage permission or available space and reload the page.',
         dataTransfer: 'Data Management',
         exportData: 'Export Data',
         importData: 'Import Data',
@@ -355,6 +363,10 @@ const translations = {
         pluginUninstallButton: 'アンインストール',
         pluginUninstallConfirm: 'プラグイン {name} をアンインストールしますか？ページ更新後に完全に削除されます',
         pluginUninstallDone: '{name} をアンインストールしました',
+        pluginStorageWriteError: 'プラグインデータを保存できませんでした。今回のインストール、更新、アンインストールは適用されていません。ブラウザのストレージ権限を確認して再試行してください。',
+        pluginStorageQuotaError: 'プラグインの保存領域がいっぱいか、ブラウザによってブロックされています。今回の変更は適用されていません。空き容量を確保するか、プライベートモードを確認して再試行してください。',
+        pluginStorageMigrationError: '旧プラグインデータを移行できませんでした。元のデータはブラウザのストレージに残っています。空き容量を確保してからページを再読み込みしてください。',
+        pluginStorageReadError: 'プラグインデータを読み込めませんでした。ブラウザのストレージ権限と空き容量を確認してページを再読み込みしてください。',
         dataTransfer: 'データ管理',
         exportData: 'データをエクスポート',
         importData: 'データをインポート',
@@ -514,6 +526,7 @@ const MODULE_TRANSLATIONS = {
             exportTheme: '导出主题',
             importTheme: '导入主题',
             themeSaved: '主题保存成功！',
+            unsavedThemeCloseConfirm: '自定义主题有未保存的修改，确定放弃修改并关闭吗？',
             themeImported: '主题导入成功！',
             invalidThemeFile: '无效的主题文件',
             customThemeModuleMissing: '自定义主题模块未找到，请确保 features/custom-theme.js 文件存在。',
@@ -547,6 +560,7 @@ const MODULE_TRANSLATIONS = {
             exportTheme: 'Export Theme',
             importTheme: 'Import Theme',
             themeSaved: 'Theme saved successfully!',
+            unsavedThemeCloseConfirm: 'You have unsaved custom theme changes. Discard them and close?',
             themeImported: 'Theme imported successfully!',
             invalidThemeFile: 'Invalid theme file',
             customThemeModuleMissing: 'Custom theme module not found. Please ensure features/custom-theme.js file exists.',
@@ -580,6 +594,7 @@ const MODULE_TRANSLATIONS = {
             exportTheme: 'テーマをエクスポート',
             importTheme: 'テーマをインポート',
             themeSaved: 'テーマを保存しました！',
+            unsavedThemeCloseConfirm: 'カスタムテーマに未保存の変更があります。変更を破棄して閉じますか？',
             themeImported: 'テーマをインポートしました！',
             invalidThemeFile: '無効なテーマファイルです',
             customThemeModuleMissing: 'カスタムテーマモジュールが見つかりません。features/custom-theme.js ファイルが存在することを確認してください。',
@@ -1155,6 +1170,32 @@ const MODULE_TRANSLATIONS = {
             kbGrid: 'グリッドサイズを切り替え',
             kbAiAutoPlay: 'AI自動操作',
         }
+    },
+    maxTileEgg: {
+        zh: {
+            maxTileEggTitle: '奇迹方块诞生！',
+            maxTileEggText: '你合成了 131072，这是 4×4 棋盘的理论极限！',
+            maxTileEggClose: '太棒了',
+            maxTileEggShare: '分享成就',
+            maxTileEggShareText: '我在 2048 的 4×4 棋盘中合成了理论极限滑块 131072，获得 {score} 分！',
+            maxTileEggShareSubtitle: '4×4 棋盘 · 理论极限成就'
+        },
+        en: {
+            maxTileEggTitle: 'Legendary Tile!',
+            maxTileEggText: 'You created the 131072 tile — the theoretical limit of a 4×4 board!',
+            maxTileEggClose: 'Amazing',
+            maxTileEggShare: 'Share Achievement',
+            maxTileEggShareText: 'I reached 131072, the theoretical limit of a 4×4 board in 2048, with {score} points!',
+            maxTileEggShareSubtitle: '4×4 Board · Theoretical Limit Achievement'
+        },
+        ja: {
+            maxTileEggTitle: '伝説のタイル誕生！',
+            maxTileEggText: '131072 を合成しました。これは 4×4 盤面の理論上の限界です！',
+            maxTileEggClose: 'すごい',
+            maxTileEggShare: '成就を共有',
+            maxTileEggShareText: '2048 の 4×4 盤面で理論上の限界タイル 131072 を合成し、{score} 点を獲得しました！',
+            maxTileEggShareSubtitle: '4×4 盤面 · 理論限界達成'
+        }
     }
 };
 const PLUGIN_TRANSLATIONS = {};
@@ -1567,6 +1608,28 @@ function setupLanguageSelector() {
         { value: 'ja', text: t('japanese'), emoji: '🇯🇵' }
     ];
     const langTextKey = { auto: 'auto', zh: 'chinese', en: 'english', ja: 'japanese' };
+    const nativeSelect = document.createElement('select');
+    nativeSelect.id = 'language-select';
+    nativeSelect.style.display = 'none';
+    languages.forEach(lang => {
+        const option = document.createElement('option');
+        option.value = lang.value;
+        option.setAttribute('data-i18n', langTextKey[lang.value]);
+        option.textContent = lang.text;
+        nativeSelect.appendChild(option);
+    });
+    nativeSelect.value = currentLanguage;
+    nativeSelect.addEventListener('change', function () {
+        const value = this.value;
+        if (!setLang(value)) return;
+        const picked = languages.find(lang => lang.value === value);
+        updateDecoratedText(selectedText, picked && picked.emoji ? picked.emoji : '', picked && picked.icon ? picked.icon : '', t(langTextKey[value] || 'auto'));
+        languages.forEach(l => {
+            const langItem = selectItems.querySelector(`[data-value="${l.value}"]`);
+            if (langItem) langItem.classList.toggle('selected', l.value === value);
+        });
+        label.textContent = t('language');
+    });
     const selectSelected = document.createElement('div');
     selectSelected.className = 'select-selected flex items-center justify-between px-3 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white rounded-md border border-gray-300 dark:border-gray-600 cursor-pointer transition-all duration-200 hover:border-primary/50';
     selectSelected.setAttribute('aria-labelledby', 'language-label');
@@ -1605,6 +1668,7 @@ function setupLanguageSelector() {
         item.addEventListener('click', (e) => {
             e.stopPropagation();
             setLang(lang.value);
+            nativeSelect.value = lang.value;
             const newLangText = t(langTextKey[lang.value] || 'auto');
             updateDecoratedText(selectedText, lang.emoji || '', lang.icon || '', newLangText);
             languages.forEach(l => {
@@ -1641,6 +1705,7 @@ function setupLanguageSelector() {
     customSelect.appendChild(selectItems);
     languageContainer.appendChild(label);
     languageContainer.appendChild(customSelect);
+    languageContainer.appendChild(nativeSelect);
     const appearanceCategory = document.querySelector('.setting-category:nth-child(2)');
     if (appearanceCategory) {
         const anchor = appearanceCategory.querySelector('#settings-module-appearance') ||

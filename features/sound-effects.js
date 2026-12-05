@@ -1,9 +1,9 @@
-const soundEffectsVersion = '1.1';
+const soundEffectsVersion = '1.2';
 window.soundEffectsVersion = soundEffectsVersion;
 if (window.i18n && typeof window.i18n.registerModule === 'function') {
     window.i18n.registerModule('sound');
 }
-const SOUND_SCENES = ['move', 'merge', 'win', 'loss'];
+const SOUND_SCENES = ['move', 'merge', 'win', 'loss', 'egg'];
 const SOUND_SETTING_PREFIX = '2048-setting-';
 const SOUND_CUSTOM_PREFIX = '2048-sound-custom-';
 const SOUND_DEFAULT_VOLUME = 0.6;
@@ -184,6 +184,12 @@ function synthesizeSound(ctx, scene) {
         playSoundTone(ctx, 523, 0, 0.16, 'triangle', scale(0.18));
         playSoundTone(ctx, 659, 0.12, 0.16, 'triangle', scale(0.16));
         playSoundTone(ctx, 784, 0.24, 0.3, 'triangle', scale(0.18));
+    } else if (scene === 'egg') {
+        playSoundTone(ctx, 523, 0, 0.18, 'triangle', scale(0.18));
+        playSoundTone(ctx, 659, 0.1, 0.18, 'triangle', scale(0.17));
+        playSoundTone(ctx, 784, 0.2, 0.2, 'triangle', scale(0.18));
+        playSoundTone(ctx, 1047, 0.32, 0.42, 'triangle', scale(0.2));
+        playSoundTone(ctx, 1319, 0.44, 0.5, 'sine', scale(0.12));
     } else if (scene === 'loss') {
         playSoundTone(ctx, 392, 0, 0.22, 'sine', scale(0.16), 262);
         playSoundTone(ctx, 262, 0.18, 0.35, 'sine', scale(0.14), 165);
