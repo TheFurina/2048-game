@@ -202,6 +202,7 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 moduleApiVersion: entry.moduleApiVersion || LOADER_API_VERSION,
                 template: entry.template || null,
                 displayName: entry.displayName ? String(entry.displayName) : null,
+                version: entry.version ? String(entry.version) : null,
                 settingsSection: entry.settingsSection || null,
                 i18n: normalizeI18n(entry.i18n),
                 deferred: entry.deferred === true,

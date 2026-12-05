@@ -1,0 +1,245 @@
+:root { --module-css-max-tile-easter-egg-version: 1.0; }
+@property --max-tile-egg-ring-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+#max-tile-easter-egg-modal {
+    z-index: 70;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+}
+.max-tile-egg-card {
+    position: relative;
+    width: min(92vw, 30rem);
+    padding: 2.6rem 2rem 2rem;
+    border-radius: 1.5rem;
+    text-align: center;
+    color: #fff4cf;
+    background:
+        radial-gradient(120% 90% at 50% -10%, rgba(255, 214, 102, 0.28), transparent 60%),
+        radial-gradient(120% 90% at 50% 120%, rgba(124, 77, 255, 0.35), transparent 60%),
+        linear-gradient(160deg, #241541 0%, #120a2b 55%, #0a0618 100%);
+    box-shadow:
+        0 0 0 1px rgba(255, 220, 130, 0.35),
+        0 24px 80px rgba(0, 0, 0, 0.65),
+        0 0 120px rgba(255, 184, 0, 0.22);
+    overflow: hidden;
+    opacity: 0;
+    transform: scale(0.86) translateY(12px);
+    transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+    isolation: isolate;
+}
+#max-tile-easter-egg-modal.is-visible .max-tile-egg-card {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+}
+.max-tile-egg-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background: conic-gradient(from var(--max-tile-egg-ring-angle), #ffd54a, #ff8a00, #ff4d8d, #8a5bff, #33d6ff, #ffd54a);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: maxTileEggRing 6s linear infinite;
+    z-index: -1;
+    opacity: 0.9;
+    pointer-events: none;
+}
+.max-tile-egg-aurora {
+    position: absolute;
+    inset: -30% -30% auto -30%;
+    height: 70%;
+    background: conic-gradient(from 180deg, rgba(255, 213, 74, 0.35), rgba(138, 91, 255, 0.35), rgba(51, 214, 255, 0.35), rgba(255, 213, 74, 0.35));
+    filter: blur(40px);
+    opacity: 0.6;
+    animation: maxTileEggAurora 8s ease-in-out infinite alternate;
+    z-index: -1;
+    pointer-events: none;
+}
+.max-tile-egg-rays {
+    position: absolute;
+    left: 50%;
+    top: calc(2.6rem + 3.6rem);
+    width: 1600px;
+    height: 1600px;
+    margin-left: -800px;
+    margin-top: -800px;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 235, 160, 0.16) 0deg 6deg, transparent 6deg 18deg);
+    animation: maxTileEggSpin 36s linear infinite;
+    opacity: 0.5;
+    z-index: -1;
+    pointer-events: none;
+}
+.max-tile-egg-sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.max-tile-egg-spark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff3b0;
+    box-shadow: 0 0 10px 2px rgba(255, 220, 120, 0.9);
+    animation: maxTileEggFloat 4s ease-in-out infinite;
+}
+.max-tile-egg-tile-wrap {
+    position: relative;
+    width: 7.2rem;
+    height: 7.2rem;
+    margin: 0 auto 1.35rem;
+}
+.max-tile-egg-tile.tile {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    font-size: 1.5rem;
+    line-height: 1;
+    will-change: auto;
+    transition: none;
+    animation: maxTileEggBadgePulse 2.4s ease-in-out infinite;
+}
+.max-tile-egg-max-label {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.28em;
+    padding: 0.1rem 0.55rem 0.1rem 0.75rem;
+    border-radius: 999px;
+    background: #ffd54a;
+    color: #2a1600;
+    box-shadow: 0 0 12px rgba(255, 200, 0, 0.8);
+    white-space: nowrap;
+}
+.max-tile-egg-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.7rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #ffe98a, #ff9d00, #ffd54a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 2px 18px rgba(255, 180, 0, 0.25);
+}
+.max-tile-egg-text {
+    margin: 0 auto 1.6rem;
+    max-width: 24rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #e7dcff;
+}
+.max-tile-egg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+}
+.max-tile-egg-share-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.8rem 1.35rem;
+    border: 1px solid rgba(255, 233, 138, 0.65);
+    border-radius: 999px;
+    font-weight: 700;
+    color: #ffe98a;
+    background: rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+}
+.max-tile-egg-share-button:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.16);
+}
+.max-tile-egg-share-button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+    transform: none;
+}
+.max-tile-egg-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.8rem 1.8rem;
+    border: none;
+    border-radius: 999px;
+    font-weight: 700;
+    color: #2a1600;
+    background: linear-gradient(135deg, #ffe98a, #ffb300);
+    box-shadow: 0 8px 24px rgba(255, 170, 0, 0.45);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.max-tile-egg-button:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 12px 30px rgba(255, 170, 0, 0.6);
+}
+.max-tile-egg-button:active {
+    transform: translateY(0) scale(0.98);
+}
+@keyframes maxTileEggRing {
+    to {
+        --max-tile-egg-ring-angle: 360deg;
+    }
+}
+@keyframes maxTileEggSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes maxTileEggAurora {
+    from {
+        transform: translateX(-8%) scale(1);
+        opacity: 0.45;
+    }
+    to {
+        transform: translateX(8%) scale(1.15);
+        opacity: 0.7;
+    }
+}
+@keyframes maxTileEggBadgePulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), 0 8px 26px rgba(255, 150, 0, 0.55), 0 0 44px rgba(255, 200, 0, 0.7);
+    }
+    50% {
+        transform: scale(1.06);
+        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.18), 0 10px 32px rgba(255, 150, 0, 0.7), 0 0 64px rgba(255, 210, 0, 0.85);
+    }
+}
+@keyframes maxTileEggFloat {
+    0%, 100% {
+        transform: translateY(0) scale(0.8);
+        opacity: 0.3;
+    }
+    50% {
+        transform: translateY(-10px) scale(1.25);
+        opacity: 1;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .max-tile-egg-card,
+    #max-tile-easter-egg-modal.is-visible .max-tile-egg-card {
+        transition: opacity 0.2s ease;
+        transform: none;
+    }
+    .max-tile-egg-card::before,
+    .max-tile-egg-aurora,
+    .max-tile-egg-rays,
+    .max-tile-egg-spark,
+    .max-tile-egg-tile {
+        animation: none;
+    }
+}

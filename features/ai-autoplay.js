@@ -1,4 +1,4 @@
-const aiAutoPlayVersion = '1.7';
+const aiAutoPlayVersion = '1.8';
 const aiAutoPlayDomTemplates = {"#settings-module-ai": "                            <div class=\"flex flex-wrap items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"aiBestMoveOnly\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"aiBestMoveOnlyHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"ai-best-move-only\" class=\"sr-only peer\" checked onchange=\"window.settingsManager.save('ai-best-move-only', this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>\n                            \n                            <div class=\"flex items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"aiAllowUndo\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"aiAllowUndoHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"ai-allow-undo\" class=\"sr-only peer\" checked onchange=\"window.settingsManager.save('ai-allow-undo', this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>\n                            \n                            <div class=\"flex items-center justify-between px-4 py-3 gap-3\">\n                                <div class=\"flex flex-col text-left\">\n                                    <span class=\"text-gray-700 dark:text-dark-muted\" data-i18n=\"autoPlayKeepAwake\"></span>\n                                    <span class=\"text-xs text-gray-500 dark:text-dark-muted mt-0.5\" data-i18n=\"autoPlayKeepAwakeHint\"></span>\n                                </div>\n                                <label class=\"relative inline-flex items-center cursor-pointer flex-shrink-0\">\n                                    <input type=\"checkbox\" id=\"auto-play-keep-screen-awake\" class=\"sr-only peer\" onchange=\"window.settingsManager.save('auto-play-keep-screen-awake', this.checked); if (window.aiAutoPlay) window.aiAutoPlay.setKeepScreenAwake(this.checked)\">\n                                    <div class=\"w-11 h-6 bg-gray-300 dark:bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:hover:bg-primary/90 peer-checked:dark:hover:bg-primary/90 transition-all duration-300 hover:shadow-md dark:hover:bg-gray-500 dark:hover:shadow-lg\"></div>\n                                </label>\n                            </div>"};
 window.aiAutoPlayVersion = aiAutoPlayVersion;
 let aiAutoPlayDomBound = false;
@@ -18,6 +18,61 @@ const autoPlayStatus = {
     stopReason: null,
     timer: null
 };
+let autoPlaySyncMirror = false;
+function getAutoPlaySyncState() {
+    return {
+        running: autoPlayStatus.running,
+        paused: autoPlayStatus.paused,
+        pausedByGame: autoPlayStatus.pausedByGame,
+        steps: autoPlayStatus.steps,
+        failCount: autoPlayStatus.failCount,
+        stopReason: autoPlayStatus.stopReason
+    };
+}
+function publishAutoPlaySyncState() {
+    if (!autoPlaySyncMirror && window.webrtcSync && typeof window.webrtcSync.sendAutoPlayState === 'function') {
+        window.webrtcSync.sendAutoPlayState(getAutoPlaySyncState());
+    }
+}
+function forwardAutoPlayCommand(action) {
+    if (!autoPlaySyncMirror || window.__remoteSyncApply) {
+        return false;
+    }
+    if (window.webrtcSync && typeof window.webrtcSync.sendAutoPlayCommand === 'function') {
+        window.webrtcSync.sendAutoPlayCommand(action);
+    }
+    return true;
+}
+function applyAutoPlaySyncState(state) {
+    if (!state || typeof state !== 'object') return;
+    clearAutoPlayTimer();
+    releaseAutoPlayWakeLock();
+    autoPlayStatus.running = state.running === true;
+    autoPlayStatus.paused = autoPlayStatus.running && state.paused === true;
+    autoPlayStatus.pausedByGame = autoPlayStatus.paused && state.pausedByGame === true;
+    autoPlayStatus.steps = Number.isFinite(state.steps) ? Math.max(0, Math.floor(state.steps)) : 0;
+    autoPlayStatus.failCount = Number.isFinite(state.failCount) ? Math.max(0, Math.floor(state.failCount)) : 0;
+    autoPlayStatus.stopReason = typeof state.stopReason === 'string' ? state.stopReason : null;
+    updateAutoPlayUI();
+}
+function setAutoPlaySyncMirror(enabled) {
+    const next = !!enabled;
+    if (next === autoPlaySyncMirror) {
+        if (next) {
+            clearAutoPlayTimer();
+            releaseAutoPlayWakeLock();
+        }
+        return;
+    }
+    autoPlaySyncMirror = next;
+    clearAutoPlayTimer();
+    releaseAutoPlayWakeLock();
+    if (!next && autoPlayStatus.running) {
+        autoPlayStatus.paused = true;
+        autoPlayStatus.pausedByGame = false;
+    }
+    updateAutoPlayUI();
+}
 function autoPlayT(key, params) {
     return window.i18n && window.i18n.t ? window.i18n.t(key, params) : key;
 }
@@ -48,6 +103,7 @@ function isAutoPlayKeepAwakeEnabled() {
 }
 let autoPlayWakeLock = null;
 async function requestAutoPlayWakeLock() {
+    if (autoPlaySyncMirror) return;
     if (!isAutoPlayKeepAwakeEnabled()) return;
     if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
     if (autoPlayWakeLock) return;
@@ -276,6 +332,7 @@ function updateAutoPlayUI() {
         updateAutoPlayStatusText(autoPlayT('autoPlayStatusIdle'));
     }
     updateAutoPlayBoardBadge();
+    publishAutoPlaySyncState();
 }
 function clearAutoPlayTimer() {
     if (autoPlayStatus.timer) {
@@ -285,10 +342,11 @@ function clearAutoPlayTimer() {
 }
 function scheduleAutoPlayStep(delay) {
     clearAutoPlayTimer();
+    if (autoPlaySyncMirror) return;
     autoPlayStatus.timer = setTimeout(performAutoPlayStep, delay);
 }
 async function performAutoPlayStep() {
-    if (!autoPlayStatus.running || autoPlayStatus.paused) return;
+    if (autoPlaySyncMirror || !autoPlayStatus.running || autoPlayStatus.paused) return;
     if (window.gameState && window.gameState.isPaused) {
         scheduleAutoPlayStep(300);
         return;
@@ -300,7 +358,7 @@ async function performAutoPlayStep() {
     }
     const mode = getAutoPlayAnalysisMode();
     const outcome = await getAutoPlayBestMove(mode);
-    if (!autoPlayStatus.running || autoPlayStatus.paused) return;
+    if (autoPlaySyncMirror || !autoPlayStatus.running || autoPlayStatus.paused) return;
     if (outcome.error) {
         stopAutoPlay();
         updateAutoPlayStatusText(outcome.error === 'ai-unavailable' ? autoPlayT('autoPlayAiUnavailable') : autoPlayT('autoPlayAiFailed'));
@@ -349,6 +407,7 @@ async function performAutoPlayStep() {
     }
 }
 function startAutoPlay() {
+    if (forwardAutoPlayCommand('start')) return;
     if (autoPlayStatus.running && !autoPlayStatus.paused) return;
     if (getAutoPlayAnalysisMode() === 'ai' && !isAutoPlayAiConfigComplete()) {
         updateAutoPlayStatusText(autoPlayT('autoPlayAiSettingsRequired'));
@@ -373,6 +432,7 @@ function startAutoPlay() {
     }
 }
 function pauseAutoPlay() {
+    if (forwardAutoPlayCommand('pause')) return;
     if (!autoPlayStatus.running || autoPlayStatus.paused) return;
     autoPlayStatus.paused = true;
     clearAutoPlayTimer();
@@ -380,6 +440,7 @@ function pauseAutoPlay() {
     updateAutoPlayUI();
 }
 function resumeAutoPlay() {
+    if (forwardAutoPlayCommand('resume')) return;
     if (!autoPlayStatus.running || !autoPlayStatus.paused) return;
     autoPlayStatus.paused = false;
     autoPlayStatus.pausedByGame = false;
@@ -388,15 +449,18 @@ function resumeAutoPlay() {
     scheduleAutoPlayStep(200);
 }
 function pauseAutoPlayForGame() {
+    if (forwardAutoPlayCommand('pauseForGame')) return;
     if (!autoPlayStatus.running || autoPlayStatus.paused) return;
     autoPlayStatus.pausedByGame = true;
     pauseAutoPlay();
 }
 function resumeAutoPlayForGame() {
+    if (forwardAutoPlayCommand('resumeForGame')) return;
     if (!autoPlayStatus.running || !autoPlayStatus.paused || !autoPlayStatus.pausedByGame) return;
     resumeAutoPlay();
 }
 function stopAutoPlay(stopReason) {
+    if (forwardAutoPlayCommand('stop')) return;
     autoPlayStatus.running = false;
     autoPlayStatus.paused = false;
     autoPlayStatus.pausedByGame = false;
@@ -407,6 +471,7 @@ function stopAutoPlay(stopReason) {
     updateAutoPlayUI();
 }
 function toggleAutoPlay() {
+    if (forwardAutoPlayCommand('toggle')) return;
     if (autoPlayStatus.running && !autoPlayStatus.paused) {
         pauseAutoPlay();
     } else {
@@ -434,6 +499,9 @@ function resetAutoPlaySettings() {
 }
 let aiAutoPlayEventsBound = false;
 function setupAiAutoPlay() {
+    if (window.webrtcSync && typeof window.webrtcSync.registerAutoPlay === 'function') {
+        window.webrtcSync.registerAutoPlay();
+    }
     if (!aiAutoPlayEventsBound && window.ModuleHooks) {
         window.ModuleHooks.registerHook('game:allowModalMove', function () {
             return autoPlayStatus.running && !autoPlayStatus.paused;
@@ -452,7 +520,7 @@ function setupAiAutoPlay() {
     if (!toggleButton) return;
     toggleButton.addEventListener('click', toggleAutoPlay);
     if (stopButton) {
-        stopButton.addEventListener('click', stopAutoPlay);
+        stopButton.addEventListener('click', function() { stopAutoPlay(); });
     }
     document.addEventListener('visibilitychange', function() {
         if (document.visibilityState === 'visible' && autoPlayStatus.running && !autoPlayStatus.paused) {
@@ -472,6 +540,9 @@ if (typeof window !== 'undefined') {
         toggle: toggleAutoPlay,
         pauseForGame: pauseAutoPlayForGame,
         resumeForGame: resumeAutoPlayForGame,
+        getSyncState: getAutoPlaySyncState,
+        applySyncState: applyAutoPlaySyncState,
+        setSyncMirror: setAutoPlaySyncMirror,
         setKeepScreenAwake: function(enabled) {
             if (enabled && autoPlayStatus.running && !autoPlayStatus.paused) {
                 requestAutoPlayWakeLock();
