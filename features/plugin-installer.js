@@ -325,7 +325,6 @@ function bootInstalledPlugins() {
             const definition = normalizeStoredDefinition(record);
             if (!definition) return;
             if (isPluginRegistered(definition.name)) return;
-            if (typeof ModuleLoader.isPluginDisabled === 'function' && ModuleLoader.isPluginDisabled(definition.name)) return;
             applyInstalledPluginAssets(definition);
             const url = createPluginBlob(record.source, definition.name);
             pluginInstallerUrls[definition.name] = url;

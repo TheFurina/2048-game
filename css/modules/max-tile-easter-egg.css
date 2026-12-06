@@ -189,6 +189,38 @@
 .max-tile-egg-button:active {
     transform: translateY(0) scale(0.98);
 }
+html.dark .max-tile-egg-card {
+    background:
+        radial-gradient(120% 90% at 50% -10%, rgba(255, 214, 102, 0.16), transparent 60%),
+        radial-gradient(120% 90% at 50% 120%, rgba(124, 77, 255, 0.2), transparent 60%),
+        linear-gradient(160deg, #1a102f 0%, #0d0820 55%, #060410 100%);
+    box-shadow:
+        0 0 0 1px rgba(255, 220, 130, 0.22),
+        0 24px 80px rgba(0, 0, 0, 0.72),
+        0 0 100px rgba(255, 184, 0, 0.12);
+}
+html.dark .max-tile-egg-text {
+    color: #cfc3f5;
+}
+html.dark .max-tile-egg-rays {
+    opacity: 0.32;
+}
+html.dark .max-tile-egg-spark {
+    background: #ffdf7a;
+    box-shadow: 0 0 8px 1px rgba(255, 220, 120, 0.7);
+}
+html.dark .max-tile-egg-max-label {
+    background: rgba(255, 213, 74, 0.16);
+    color: #ffe98a;
+    box-shadow: 0 0 0 1px rgba(255, 233, 138, 0.45), 0 0 12px rgba(255, 200, 0, 0.3);
+}
+html.dark .max-tile-egg-share-button {
+    border-color: rgba(255, 233, 138, 0.5);
+    background: rgba(255, 255, 255, 0.05);
+}
+html.dark .max-tile-egg-share-button:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
 @keyframes maxTileEggRing {
     to {
         --max-tile-egg-ring-angle: 360deg;

@@ -1,4 +1,5 @@
 window.__pluginManifest = {
+    manifestVersion: 1,
     modules: [
         {
             name: 'difficultyTuner',
