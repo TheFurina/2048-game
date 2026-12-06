@@ -1,4 +1,4 @@
-var difficultyTunerVersion = '1.0';
+var difficultyTunerVersion = '1.0-fix.1';
 window.difficultyTunerVersion = difficultyTunerVersion;
 var DIFFICULTY_TUNER_STORAGE_KEY = '2048-plugin-difficulty-tuner';
 var DIFFICULTY_TUNER_LEVELS = ['easy', 'medium', 'hard'];
