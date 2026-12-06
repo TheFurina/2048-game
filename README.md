@@ -313,12 +313,13 @@
 
 **入口**：设置 → 插件 → 管理插件
 
-- **插件列表**: 每个第三方插件显示名称、版本与状态（已加载 / 未加载 / 已禁用 / 加载失败）
+- **插件列表**: 每个第三方插件显示名称、版本与状态（已加载 / 未加载 / 已禁用 / 加载失败）；声明了 `version` 的插件显示版本号，未声明则不显示版本号
+- **禁用状态**: 禁用插件在刷新页面后仍保留在列表中并继续显示名称与版本，便于随时重新启用
 - **启用/禁用**: 通过开关即时启停插件；禁用会执行 `onDisable` 与 `destroy`，并隐藏插件添加的设置分区
 - **卸载**: 单文件插件的卡片内提供「卸载」按钮，确认后立即执行 `onDisable` / `destroy`、移除设置分区与 DOM，无需刷新；目录插件不显示该按钮
 - **更新**: 重新导入同名插件文件即可原地升级，无需先卸载
-- **安装插件文件**: 导入本地的单文件插件，或直接把 `.js` 文件拖入插件管理窗口
-- **拖拽安装**: 拖动文件到插件管理窗口时会显示高亮覆盖层，**必须松开在覆盖层内**才会安装；落在窗口其他位置不会触发，非 `.js` 文件会提示不支持，可一次拖入多个文件依次安装
+- **安装插件文件**: 导入本地的单文件插件，或直接把 `.js` 文件拖入页面任意位置
+- **拖拽安装**: 文件拖入页面时会显示全屏虚线遮罩，松开即可安装，无需先打开插件管理窗口；非 `.js` 文件会提示不支持，可一次拖入多个文件依次安装
 - **安全提示**: 插件代码拥有页面完整权限，仅安装可信来源的插件
 
 插件显示名按以下优先级解析：`settingsSection.titleKey` 的译文 → `settingsSection.title` → `displayName` → `name`。
@@ -328,10 +329,10 @@
 #### 方式一：单文件导入（推荐）
 
 1. 打开「设置 → 插件 → 管理插件」
-2. 点击「安装插件文件」，选择 `.js` 文件；或把 `.js` 文件拖到插件管理窗口内的高亮区域
-3. 安装成功后插件立即注册并出现在列表中
+2. 点击「安装插件文件」，选择 `.js` 文件；或把 `.js` 文件拖到页面任意位置
+3. 安装成功后插件立即注册并出现在列表中，版本号即时更新，无需刷新
 
-单文件插件的源码会保存到本地存储（`2048-installed-plugins`），下次打开页面时自动加载。导入时脚本会先执行一次用于校验，因此插件文件顶层应只做定义与导出，避免产生副作用。
+单文件插件的源码优先保存到 IndexedDB，不可用时回退到 `localStorage`（`2048-installed-plugins`），下次打开页面时自动加载。导入时脚本会先执行一次用于校验，因此插件文件顶层应只做定义与导出，避免产生副作用。
 
 再次导入相同 `name` 的文件会识别为**更新**：确认后执行旧版本的 `onDisable` / `destroy`，注销旧模块并加载新版本，插件位置、启用状态与设置分区保持不变。
 
@@ -343,6 +344,7 @@
 
 ```js
 window.__pluginManifest = {
+    manifestVersion: 1,
     modules: [
         {
             name: 'myPlugin',
@@ -456,7 +458,7 @@ window.__installedPluginDefinition = {
 |------|------|------|
 | `name` | 是 | 需匹配 `^[A-Za-z][A-Za-z0-9_-]{0,49}$` 且唯一 |
 | `displayName` | 否 | 无设置分区时使用的显示名 |
-| `version` | 否 | 版本号，默认 `1.0` |
+| `version` | 否 | 版本号；未声明时不在插件列表中显示版本 |
 | `domTemplates` | 否 | `选择器 → HTML 字符串`，键需以 `#` 开头 |
 | `domIds` | 否 | 插件依赖的 DOM id |
 | `settingsSection` | 否 | 设置页分区，字段同上 |
@@ -480,7 +482,7 @@ window.__installedPluginDefinition = {
 
 1. 新建 `my-plugin.js`
 2. 按下面的骨架填写定义（单文件插件用 `window.__installedPluginDefinition`，目录插件改为 `window.myPlugin`）
-3. 打开「设置 → 插件 → 管理插件」，点击「安装插件文件」选择该文件，或把文件拖到窗口内的高亮区域
+3. 打开「设置 → 插件 → 管理插件」，点击「安装插件文件」选择该文件，或把文件拖到页面任意位置
 4. 在设置页底部找到新分区，验证交互与多语言
 
 ```js
@@ -797,7 +799,7 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 - 优先使用 `StorageSchema.read(key)` / `write(key, value)`：写入会自动附加格式版本字段，读取返回 `{ ok, data, reason }`
 - `read` 未命中时 `ok` 为 `false`、`reason` 为 `missing`，不要直接当作空对象使用
 - 旧数据没有版本字段时返回 `legacy: true`，可据此做迁移；`reason: 'future'` 表示数据来自更高版本，不要强行覆盖
-- 存储 key 用 `2048-plugin-<name>` 前缀，避免与游戏设置（`2048-setting-*`）和插件安装记录（`2048-installed-plugins`）混淆
+- 存储 key 用 `2048-plugin-<name>` 前缀，避免与游戏设置（`2048-setting-*`）和插件安装记录（`2048-installed-plugins`，IndexedDB 不可用时的回退）混淆
 - 只存可 JSON 序列化的数据（不存函数、DOM、循环引用）；`localStorage` 容量有限，大对象应自行裁剪
 - 不要整表清空 `localStorage`，也不要覆盖其他 key
 
@@ -1092,7 +1094,8 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 
 - 插件拥有页面完整权限（可读写本地存储、发起网络请求），请仅安装可信插件
 - 插件脚本与页面共享全局作用域，建议使用 IIFE 包裹或使用唯一变量名，避免与其他模块冲突
-- 单文件插件保存在浏览器本地存储中，清除站点数据会一并移除
+- 目录插件的顶层声明应可重复执行（使用 `var` 而非 `const` / `let`）：本地 `file://` 打开时，为在禁用状态下显示版本号，会额外加载一次插件脚本
+- 单文件插件保存在 IndexedDB（不可用时回退 LocalStorage），清除站点数据会一并移除
 - 插件名与已注册的目录模块重名时会被拒绝；单文件插件重名导入会走更新流程
 - 禁用状态会被持久化，刷新后仍保持禁用，需在插件管理中手动启用
 - 插件加载失败不会影响游戏本体，列表中会显示「加载失败」
@@ -1123,7 +1126,7 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 - **响应式设计**: 媒体查询和Clamp函数
 - **模块化架构**: 模块加载器 + Manifest 模块清单，支持按需加载、依赖校验、DOM 注入、模块 API 校验、样式校验与失败降级
 - **样式模块化**: 功能样式拆分到 `css/modules/`，按模块按需加载
-- **本地存储**: 使用 LocalStorage 保存游戏状态与设置
+- **本地存储**: LocalStorage 保存游戏状态与设置；插件源码优先存入 IndexedDB，不可用时回退 LocalStorage
 - **动画效果**: CSS transitions和keyframes
 - **GPU加速**: 使用translateZ提升性能
 - **跨设备通信**: WebRTC Data Channel + PeerJS（公共信令服务器，数据点对点）
@@ -1134,7 +1137,7 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 - **分享图生成**: Canvas 2D 绘制战绩图片
 - **PWA**: Service Worker 预缓存应用外壳，多语言 manifest 可安装到桌面
 - **国际化**: i18n 模块化翻译（zh / en / ja），支持运行时切换
-- **插件系统**: 运行时模块注册（`ModuleLoader.registerPlugin`）+ 单文件导入（Blob 模块），支持启停、设置分区合并与插件 i18n 动态注册
+- **插件系统**: 运行时模块注册（`ModuleLoader.registerPlugin`）+ 单文件导入（Blob 模块），支持全页拖拽安装、启停、禁用后保留名称与版本、插件数据 IndexedDB 持久化、设置分区合并与插件 i18n 动态注册
 - **弹窗导航**: 模态框栈 + History 守卫，Esc 与浏览器返回键都能关闭最上层弹窗
 - **无障碍**: ARIA标签和键盘导航支持
 
@@ -1201,7 +1204,8 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
     ├── modal-layout.js         # 模态框“固定标题 + 独立滚动区”布局统一
     ├── plugin-manager.js       # 第三方插件启停与状态查询
     ├── plugin-panel.js         # 插件管理弹窗与插件列表
-    └── plugin-installer.js     # 单文件插件导入、持久化与卸载
+    ├── plugin-storage.js       # 插件持久化（IndexedDB 优先，localStorage 回退）
+    └── plugin-installer.js     # 单文件插件导入、全页拖拽安装、持久化与卸载
 ├── plugins/                    # 第三方插件目录
 │   ├── manifest.js             # 插件清单（声明目录插件）
 │   └── difficulty-tuner/       # 示例插件：难度调节器

@@ -1,8 +1,8 @@
-const difficultyTunerVersion = '1.0';
+var difficultyTunerVersion = '1.0';
 window.difficultyTunerVersion = difficultyTunerVersion;
-const DIFFICULTY_TUNER_STORAGE_KEY = '2048-plugin-difficulty-tuner';
-const DIFFICULTY_TUNER_LEVELS = ['easy', 'medium', 'hard'];
-const difficultyTunerDomTemplates = {
+var DIFFICULTY_TUNER_STORAGE_KEY = '2048-plugin-difficulty-tuner';
+var DIFFICULTY_TUNER_LEVELS = ['easy', 'medium', 'hard'];
+var difficultyTunerDomTemplates = {
     '#settings-module-difficultyTuner': `
         <div class="difficulty-tuner flex flex-col gap-3 px-2 py-2 text-left">
             <p class="text-xs text-gray-500 dark:text-dark-muted" data-i18n="difficultyTunerDesc"></p>
@@ -59,9 +59,9 @@ const difficultyTunerDomTemplates = {
             </div>
         </div>`
 };
-let difficultyTunerBaseline = null;
-let difficultyTunerBound = false;
-let difficultyTunerHookBound = false;
+var difficultyTunerBaseline = null;
+var difficultyTunerBound = false;
+var difficultyTunerHookBound = false;
 function difficultyTunerGame() {
     try {
         if (typeof config !== 'undefined' && config && config.difficultySettings) return config;

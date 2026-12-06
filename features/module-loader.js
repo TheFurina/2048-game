@@ -62,6 +62,52 @@ window.moduleLoaderVersion = moduleLoaderVersion;
     function getDisabledPlugins() {
         return Array.from(disabledPlugins);
     }
+    function extractPluginVersion(text) {
+        const match = String(text || '').match(/(?:const|let|var)\s+[A-Za-z0-9_$]*[Vv]ersion\s*=\s*['"]([^'"]+)['"]/);
+        return match ? match[1] : null;
+    }
+    function loadPluginVersionByScript(entry, src) {
+        return new Promise(function (resolve) {
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = function () {
+                const ex = window[entry.export] || window[entry.name];
+                if (ex && ex.version) entry.version = String(ex.version);
+                try { delete window[entry.export || entry.name]; } catch (e) {}
+                if (entry.export && entry.export !== entry.name) {
+                    try { delete window[entry.name]; } catch (e) {}
+                }
+                script.remove();
+                resolve();
+            };
+            script.onerror = function () {
+                script.remove();
+                resolve();
+            };
+            document.head.appendChild(script);
+        });
+    }
+    function loadDisabledPluginVersions(entries, baseUrl) {
+        const tasks = [];
+        (entries || []).forEach(function (entry) {
+            if (!isEntryDisabled(entry) || entry.version) return;
+            const src = resolveEntryAsset(entry.src, baseUrl, entry);
+            if (window.location && window.location.protocol === 'file:') {
+                tasks.push(loadPluginVersionByScript(entry, src));
+                return;
+            }
+            tasks.push(fetch(src, { cache: 'no-store' }).then(function (response) {
+                return response && response.ok ? response.text() : '';
+            }).then(function (text) {
+                const version = extractPluginVersion(text);
+                if (version) entry.version = version;
+            }).catch(function () {
+                return loadPluginVersionByScript(entry, src);
+            }));
+        });
+        return tasks.length ? Promise.all(tasks) : Promise.resolve();
+    }
     function parseVersion(value) {
         return String(value || '0').split('.').map(function (part) {
             const n = parseInt(part, 10);
@@ -752,6 +798,21 @@ window.moduleLoaderVersion = moduleLoaderVersion;
             }
         } catch (e) {}
     }
+    function loadDisabledPluginI18n(entries, baseUrl) {
+        const tasks = [];
+        entries.forEach(function (entry) {
+            if (!isEntryDisabled(entry)) return;
+            (entry.i18n || []).forEach(function (file) {
+                tasks.push(loadScript(resolveEntryAsset(file, baseUrl, entry)).catch(function () {
+                    return null;
+                }));
+            });
+        });
+        if (!tasks.length) return Promise.resolve();
+        return Promise.all(tasks).then(function () {
+            applyTranslations();
+        });
+    }
     function verifyCoreCss(coreCss) {
         if (!coreCss || coreCss.required === false) {
             return { ok: true };
@@ -1198,21 +1259,25 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 entry.kind = 'third-party';
                 entries.push(entry);
             });
-            manifestEntries = entries.slice();
-            manifestBaseUrl = baseUrl;
-            try {
-                window.dispatchEvent(new CustomEvent('module:manifest-loaded', { detail: { entries: getManifestEntries() } }));
-            } catch (e) {}
-            const activeEntries = entries.filter(function (e) { return !e.deferred && !isEntryDisabled(e); });
-            return loadEntries(activeEntries, baseUrl).then(function () {
-                return waitForDomReady();
-            }).then(function () {
-                setupLazyLoadTriggers(entries);
-                return injectDomPhase(activeEntries);
-            }).then(function () {
-                return initPhase(activeEntries);
-            }).then(function () {
-                return finalize(activeEntries, manifest);
+            return loadDisabledPluginVersions(entries, baseUrl).then(function () {
+                manifestEntries = entries.slice();
+                manifestBaseUrl = baseUrl;
+                try {
+                    window.dispatchEvent(new CustomEvent('module:manifest-loaded', { detail: { entries: getManifestEntries() } }));
+                } catch (e) {}
+                const activeEntries = entries.filter(function (e) { return !e.deferred && !isEntryDisabled(e); });
+                return loadEntries(activeEntries, baseUrl).then(function () {
+                    return loadDisabledPluginI18n(entries, baseUrl);
+                }).then(function () {
+                    return waitForDomReady();
+                }).then(function () {
+                    setupLazyLoadTriggers(entries);
+                    return injectDomPhase(activeEntries);
+                }).then(function () {
+                    return initPhase(activeEntries);
+                }).then(function () {
+                    return finalize(activeEntries, manifest);
+                });
             });
         }).catch(function (err) {
             setCurrent(null);
