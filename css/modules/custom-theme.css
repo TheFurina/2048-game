@@ -1,4 +1,4 @@
-:root { --module-css-custom-theme-version: 1.1; }
+:root { --module-css-custom-theme-version: 1.2; }
 @layer utilities {
     .theme-palette-tabs {
         display: flex;
@@ -65,6 +65,11 @@
 .ctp-preview {
     background-color: #f5f5f5;
     border: 1px solid #e5e5e5;
+}
+@media (max-width: 639px) {
+    .custom-theme-footer-actions {
+        padding-left: 32px;
+    }
 }
 html.dark .ctp-preview {
     background-color: #2b2b2b;

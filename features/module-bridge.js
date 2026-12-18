@@ -1,4 +1,4 @@
-const moduleBridgeVersion = '1.4';
+const moduleBridgeVersion = '1.5';
 window.moduleBridgeVersion = moduleBridgeVersion;
 (function () {
     'use strict';
@@ -54,6 +54,7 @@ window.moduleBridgeVersion = moduleBridgeVersion;
     };
     if (typeof ModuleLoader === 'undefined' || !window.moduleLoaderModuleLoaded) {
         window.modulesReadyPromise = Promise.reject(new Error('Module loader failed to load'));
+        window.coreModulesReadyPromise = window.modulesReadyPromise;
         return;
     }
     var modalHooks = {};
@@ -245,6 +246,114 @@ window.moduleBridgeVersion = moduleBridgeVersion;
         });
     }
     window.ensureModules = ensureModules;
+    function getGameSnapshot() {
+        var state = window.gameState || {};
+        var grid = Array.isArray(state.grid) ? state.grid : [];
+        return {
+            grid: grid.map(function (row) {
+                return Array.isArray(row) ? row.map(function (cell) { return cell ? cell.value : 0; }) : [];
+            }),
+            score: state.score || 0,
+            bestScore: state.bestScore || 0,
+            gridRows: state.gridRows || grid.length,
+            gridCols: state.gridCols || (grid[0] ? grid[0].length : 0),
+            difficulty: state.difficulty || null,
+            isEndlessMode: !!state.isEndlessMode,
+            gameOver: !!state.gameOver,
+            gameWon: !!state.gameWon,
+            canUndo: Array.isArray(state.history) && state.history.length > 0
+        };
+    }
+    function getAiModule() {
+        if (window.aiRequest && typeof window.aiRequest.sendRequest === 'function') {
+            return Promise.resolve(window.aiRequest);
+        }
+        return ensureModules(['aiRequest']).then(function () {
+            if (window.aiRequest && typeof window.aiRequest.sendRequest === 'function') return window.aiRequest;
+            return null;
+        });
+    }
+    function aiUnavailableResult() {
+        return {
+            success: false,
+            error: 'aiApiModuleMissing'
+        };
+    }
+    function normalizePluginAiOptions(options) {
+        return options && typeof options === 'object' ? options : {};
+    }
+    var pluginAi = {
+        ready: function () {
+            return getAiModule().then(function (ai) { return !!ai; });
+        },
+        getStatus: function () {
+            if (window.aiRequest && typeof window.aiRequest.getStatus === 'function') {
+                return Object.assign({ loaded: true }, window.aiRequest.getStatus());
+            }
+            return {
+                loaded: false,
+                configured: null,
+                errors: [],
+                model: null,
+                baseUrl: null,
+                hasApiKey: null
+            };
+        },
+        getConfig: function () {
+            if (window.aiRequest && typeof window.aiRequest.getConfig === 'function') {
+                return window.aiRequest.getConfig();
+            }
+            return null;
+        },
+        chat: function (messages, options) {
+            return getAiModule().then(function (ai) {
+                if (!ai) return aiUnavailableResult();
+                return ai.sendRequest(messages, null, normalizePluginAiOptions(options));
+            });
+        },
+        ask: function (prompt, options) {
+            return getAiModule().then(function (ai) {
+                if (!ai) return aiUnavailableResult();
+                return ai.ask(prompt, normalizePluginAiOptions(options));
+            });
+        },
+        analyze: function (options) {
+            var requestOptions = normalizePluginAiOptions(options);
+            return getAiModule().then(function (ai) {
+                if (!ai) return { success: false, error: 'aiApiModuleMissing' };
+                return ensureModules(['aiAnalysis']);
+            }).then(function (loaded) {
+                if (!loaded || !window.aiAnalysis || typeof window.aiAnalysis.requestGameAnalysis !== 'function') {
+                    return { success: false, error: 'aiAnalysisModuleMissing' };
+                }
+                var language = window.i18n && typeof window.i18n.getLang === 'function'
+                    ? window.i18n.getLang()
+                    : 'zh';
+                var state = window.gameState;
+                if (!state) return { success: false, error: 'gameStateUnavailable' };
+                return window.aiAnalysis.requestGameAnalysis(state, language, {
+                    bestMoveOnly: requestOptions.bestMoveOnly === true
+                }).then(function (result) {
+                    if (!result || !result.success) return result;
+                    var data = result.data || {};
+                    return {
+                        success: true,
+                        analysis: data,
+                        bestMove: data.bestMove || null,
+                        rawAnalysis: result.rawMessage || '',
+                        usage: result.usage || null
+                    };
+                });
+            });
+        }
+    };
+    var gameAPI = {
+        version: '1.0',
+        ai: pluginAi,
+        getGameState: getGameSnapshot
+    };
+    window.GameAPI = gameAPI;
+    window.pluginAPI = gameAPI;
     function getModulePreloadList() {
         var preload = [];
         try {
@@ -385,6 +494,7 @@ window.moduleBridgeVersion = moduleBridgeVersion;
     }
     function ensureNativeSelectFallback() {
         if (window.customSelectReady) return;
+        if (!window.__moduleLoadAllSettled) return;
         var wrappers = document.querySelectorAll('.custom-select');
         for (var i = 0; i < wrappers.length; i++) {
             var wrapper = wrappers[i];
@@ -474,6 +584,9 @@ window.moduleBridgeVersion = moduleBridgeVersion;
         resolveReady = resolve;
         rejectReady = reject;
     });
+    window.coreModulesReadyPromise = typeof ModuleLoader.getCoreReady === 'function'
+        ? ModuleLoader.getCoreReady()
+        : window.modulesReadyPromise;
     function boot() {
         ensureModuleDom();
         ModuleLoader.loadAll().then(function () {

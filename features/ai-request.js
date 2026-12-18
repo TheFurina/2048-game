@@ -1,4 +1,4 @@
-const aiRequestVersion = '1.6';
+const aiRequestVersion = '1.7';
 window.aiRequestVersion = aiRequestVersion;
 const aiRequestDomTemplates = {"#module-dom-root": "        <div id=\"ai-settings-modal\" data-modal-layout=\"none\" data-no-autofocus=\"true\" class=\"fixed inset-0 flex items-center justify-center bg-black/50 z-[1100] hidden\" role=\"dialog\" aria-labelledby=\"ai-settings-modal-title\" aria-modal=\"true\">\n            <div class=\"bg-gray-50 dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-visible relative text-center shadow-xl transform transition-all duration-300 scale-95 opacity-0\">\n                <h2 id=\"ai-settings-modal-title\" class=\"text-2xl font-bold text-secondary dark:text-dark-text mb-4\" data-i18n=\"aiApiSettingsItem\"></h2>\n                <div class=\"flex flex-col gap-4\">\n                    <div class=\"text-left\">\n                        <label for=\"ai-api-base-url\" class=\"block text-sm font-medium text-gray-700 dark:text-dark-muted mb-1\" data-i18n=\"aiApiBaseUrl\"></label>\n                        <input type=\"text\" id=\"ai-api-base-url\" class=\"w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm\" placeholder=\"https://api.openai.com/v1\">\n                    </div>\n                    <div class=\"text-left\">\n                        <label for=\"ai-api-key\" class=\"block text-sm font-medium text-gray-700 dark:text-dark-muted mb-1\" data-i18n=\"aiApiKey\"></label>\n                        <input type=\"password\" id=\"ai-api-key\" class=\"w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm\" placeholder=\"sk-...\">\n                    </div>\n                    <div class=\"text-left\">\n                        <label for=\"ai-api-model\" class=\"block text-sm font-medium text-gray-700 dark:text-dark-muted mb-1\" data-i18n=\"aiApiModel\"></label>\n                        <div class=\"relative\">\n                            <input type=\"text\" id=\"ai-api-model\" class=\"w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm pr-10\" placeholder=\"gpt-4o-mini\">\n                            <button id=\"ai-model-dropdown-btn\" class=\"absolute right-0 top-0 h-full px-3 py-2 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-md bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors\">\n                                <i class=\"fa-solid fa-chevron-down transition-transform duration-300\"></i>\n                            </button>\n                            <div id=\"ai-model-dropdown\" class=\"absolute left-0 right-0 top-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-[60] max-h-[200px] opacity-0 pointer-events-none overflow-hidden transition-all duration-300 ease-in-out\">\n                                <button id=\"ai-model-refresh-btn\" class=\"absolute top-1 right-2.5 p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-md transition-all z-10 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 border border-gray-200 dark:border-gray-600\" title=\"刷新\">\n                                    <i class=\"fa-solid fa-rotate-right\"></i>\n                                </button>\n                                <div class=\"models-container p-1 overflow-y-auto max-h-48\">\n                                    <div class=\"px-3 py-2 text-sm text-gray-500 dark:text-gray-400 flex items-center justify-start gap-2\">\n                                        <i class=\"fa-solid fa-spinner fa-spin\"></i>\n                                        <span data-i18n=\"aiApiLoading\"></span>\n                                    </div>\n                                </div>\n                            </div>\n                        </div>\n                    </div>\n                </div>\n                <button id=\"check-ai-api-btn\" class=\"w-full px-4 py-2 text-gray-600 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 dark:text-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-md text-sm transition-colors flex items-center justify-center gap-2 mt-4 whitespace-normal break-words\"><i class=\"fa-solid fa-circle-check flex-shrink-0\"></i><span data-i18n=\"aiApiCheck\"></span></button>\n                <div class=\"flex justify-center gap-2 mt-6\">\n                    <button id=\"reset-ai-settings\" class=\"px-6 py-2 text-gray-600 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 dark:text-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-md text-sm transition-colors flex items-center justify-center gap-2 min-w-[80px]\"><i class=\"fa-solid fa-rotate-right\"></i><span data-i18n=\"reset\"></span></button>\n                    <button id=\"save-ai-settings\" class=\"px-6 py-2 bg-primary hover:bg-primary/90 text-white rounded-md text-sm transition-colors flex items-center justify-center gap-2 w-[100px]\"><i class=\"fa-solid fa-floppy-disk\"></i><span data-i18n=\"save\"></span></button>\n                </div>\n                <button id=\"close-ai-settings-button\" class=\"text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white\" title=\"关闭设置\">\n                    <i class=\"fa-solid fa-times\"></i>\n                </button>\n            </div>\n        </div>", "#settings-module-ai": "                            <button id=\"ai-settings-button\" class=\"flex items-center justify-between w-full px-4 py-3 text-gray-700 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition-all duration-200 rounded-lg\">\n                                <span class=\"flex items-center\">\n                                    <i class=\"fa-solid fa-gear w-5 mr-2\"></i>\n                                    <span data-i18n=\"aiApiSettingsItem\"></span>\n                                </span>\n                                <i class=\"fa-solid fa-chevron-right text-xs\"></i>\n                            </button>\n                            "};
 const DEFAULT_CONFIG = {
@@ -68,7 +68,31 @@ async function fetchModels(config = null) {
         return { success: false };
     }
 }
-async function sendAiRequest(messages, config = null) {
+function normalizeChatMessages(input) {
+    if (typeof input === 'string') {
+        return [{ role: 'user', content: input }];
+    }
+    if (!Array.isArray(input)) return null;
+    const messages = [];
+    for (let i = 0; i < input.length; i++) {
+        const item = input[i];
+        if (!item || typeof item !== 'object') return null;
+        const role = item.role;
+        const content = item.content;
+        if (role !== 'system' && role !== 'user' && role !== 'assistant') return null;
+        if (typeof content !== 'string') return null;
+        messages.push({ role: role, content: content });
+    }
+    return messages;
+}
+async function sendAiRequest(messages, config = null, options = null) {
+    const normalizedMessages = normalizeChatMessages(messages);
+    if (!normalizedMessages || normalizedMessages.length === 0) {
+        return {
+            success: false,
+            error: 'aiApiInvalidMessages'
+        };
+    }
     const aiConfig = config || getAiConfig();
     const errors = validateAiConfig(aiConfig);
     if (errors.length > 0) {
@@ -78,34 +102,76 @@ async function sendAiRequest(messages, config = null) {
             errors: errors
         };
     }
+    const requestOptions = options && typeof options === 'object' ? options : {};
+    const payload = {
+        model: aiConfig.model,
+        messages: normalizedMessages
+    };
+    const numericOptions = {
+        temperature: requestOptions.temperature,
+        max_tokens: requestOptions.maxTokens !== undefined ? requestOptions.maxTokens : requestOptions.max_tokens,
+        top_p: requestOptions.topP !== undefined ? requestOptions.topP : requestOptions.top_p,
+        presence_penalty: requestOptions.presencePenalty,
+        frequency_penalty: requestOptions.frequencyPenalty
+    };
+    Object.keys(numericOptions).forEach(function (key) {
+        const value = numericOptions[key];
+        if (typeof value === 'number' && Number.isFinite(value)) payload[key] = value;
+    });
+    if (requestOptions.responseFormat && typeof requestOptions.responseFormat === 'object') {
+        payload.response_format = requestOptions.responseFormat;
+    }
+    if (requestOptions.json === true) {
+        payload.response_format = { type: 'json_object' };
+    }
+    const fetchOptions = {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${aiConfig.apiKey}`
+        },
+        body: JSON.stringify(payload)
+    };
+    if (requestOptions.signal && typeof requestOptions.signal === 'object') {
+        fetchOptions.signal = requestOptions.signal;
+    }
+    if (typeof requestOptions.timeout === 'number' && requestOptions.timeout > 0 && !fetchOptions.signal) {
+        const controller = new AbortController();
+        fetchOptions.signal = controller.signal;
+        setTimeout(function () { controller.abort(); }, requestOptions.timeout);
+    }
     try {
-        const response = await fetch(`${aiConfig.baseUrl}/chat/completions`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${aiConfig.apiKey}`
-            },
-            body: JSON.stringify({
-                model: aiConfig.model,
-                messages: messages
-            })
-        });
+        const response = await fetch(`${aiConfig.baseUrl.replace(/\/+$/, '')}/chat/completions`, fetchOptions);
         if (!response.ok) {
             const errorData = await response.json().catch(() => null);
             return {
                 success: false,
                 error: 'aiApiRequestFailed',
                 status: response.status,
+                code: errorData?.error?.code || null,
                 message: errorData?.error?.message || response.statusText
             };
         }
         const data = await response.json();
+        const choice = data.choices?.[0] || null;
         return {
             success: true,
             data: data,
-            message: data.choices?.[0]?.message?.content || ''
+            message: choice?.message?.content || '',
+            content: choice?.message?.content || '',
+            finishReason: choice?.finish_reason || null,
+            usage: data.usage || null,
+            model: data.model || aiConfig.model
         };
     } catch (e) {
+        if (e && e.name === 'AbortError') {
+            return {
+                success: false,
+                error: 'aiApiRequestAborted',
+                aborted: true,
+                message: e.message
+            };
+        }
         console.error('AI request error:', e);
         return {
             success: false,
@@ -113,6 +179,38 @@ async function sendAiRequest(messages, config = null) {
             message: e.message
         };
     }
+}
+function getAiStatus() {
+    const config = getAiConfig();
+    const errors = validateAiConfig(config);
+    return {
+        configured: errors.length === 0,
+        errors: errors,
+        model: config.model,
+        baseUrl: config.baseUrl,
+        hasApiKey: !!config.apiKey
+    };
+}
+function askAi(prompt, options = null) {
+    const requestOptions = options && typeof options === 'object' ? Object.assign({}, options) : {};
+    const messages = [];
+    if (typeof requestOptions.system === 'string' && requestOptions.system) {
+        messages.push({ role: 'system', content: requestOptions.system });
+    }
+    const history = normalizeChatMessages(requestOptions.messages);
+    if (history && history.length) {
+        if (typeof prompt === 'string' && prompt) {
+            messages.push.apply(messages, history);
+            messages.push({ role: 'user', content: prompt });
+        } else {
+            messages.push.apply(messages, history);
+        }
+    } else if (typeof prompt === 'string' && prompt) {
+        messages.push({ role: 'user', content: prompt });
+    }
+    delete requestOptions.system;
+    delete requestOptions.messages;
+    return sendAiRequest(messages, requestOptions.config || null, requestOptions);
 }
 const ButtonStateManager = {
     states: {
@@ -405,7 +503,10 @@ if (typeof window !== 'undefined') {
         getConfig: getAiConfig,
         saveConfig: saveAiConfig,
         validateConfig: validateAiConfig,
+        getStatus: getAiStatus,
         sendRequest: sendAiRequest,
+        chat: sendAiRequest,
+        ask: askAi,
         setupSettings: setupAiRequestSettings,
         domTemplates: aiRequestDomTemplates,
         isDomReady: function () {

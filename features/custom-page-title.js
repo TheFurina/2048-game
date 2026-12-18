@@ -1,4 +1,4 @@
-const customPageTitleVersion = '1.2';
+const customPageTitleVersion = '1.3';
 window.customPageTitleVersion = customPageTitleVersion;
 const customPageTitleDomTemplates = {
     '#settings-module-appearance': `
@@ -25,7 +25,6 @@ const customPageTitleDomTemplates = {
         }
     }
     function refreshTitle() {
-        if (!window.__gameStateReady) return;
         if (typeof window.updateDocumentTitle === 'function') {
             window.updateDocumentTitle();
         }
@@ -65,9 +64,6 @@ const customPageTitleDomTemplates = {
         sync();
     }
     if (window.ModuleHooks) {
-        window.ModuleHooks.registerHook('title:compose', function (defaultTitle, ctx) {
-            return getTitle(defaultTitle, ctx);
-        });
         window.ModuleHooks.on('settings:reset', reset);
     }
     window.customPageTitle = {

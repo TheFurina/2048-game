@@ -1,4 +1,4 @@
-:root { --css-version: 1.13; }
+:root { --css-version: 1.14; }
 body.modal-scroll-lock {
     overflow: hidden;
 }
@@ -471,12 +471,20 @@ body.modal-scroll-lock {
         margin-left: auto;
     }
     @media (max-width: 480px) {
-        .settings-select-row {
+        .responsive-row {
             flex-wrap: wrap;
             gap: 0.5rem;
         }
-        .settings-select-row .custom-select {
+        .responsive-row .custom-select {
             max-width: none !important;
+        }
+        .responsive-row select,
+        .responsive-row textarea,
+        .responsive-row input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+        .responsive-row .custom-select {
+            width: 100% !important;
+            max-width: none !important;
+            flex: 1 1 100% !important;
         }
     }
     @media (max-width: 400px) {
@@ -1337,9 +1345,8 @@ html.dark .score-addition {
     background-color: #1f2937;
     color: #ffffff;
 }
-#settings-modal .settings-select-row select,
-#settings-modal .settings-select-row .custom-select,
-#settings-modal #custom-theme-palette-row .custom-select {
+#settings-modal .responsive-row select,
+#settings-modal .responsive-row .custom-select {
     width: 11.25rem;
     max-width: 11.25rem;
     flex: 0 0 11.25rem;
@@ -1347,13 +1354,4 @@ html.dark .score-addition {
 #settings-modal .custom-select .select-selected {
     font-size: 1rem;
     line-height: 1.5rem;
-}
-@media (max-width: 480px) {
-    #settings-modal .settings-select-row select,
-    #settings-modal .settings-select-row .custom-select,
-    #settings-modal #custom-theme-palette-row .custom-select {
-        width: 100%;
-        max-width: none;
-        flex-basis: 100%;
-    }
 }

@@ -1,4 +1,4 @@
-const i18nVersion = '2.4.1';
+const i18nVersion = '2.5.0';
 window.i18nVersion = i18nVersion;
 const TILE_LEVELS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768];
 function buildTileKeys(lang) {
@@ -83,6 +83,7 @@ const translations = {
         pluginInstallHint: '仅安装可信插件：插件代码拥有页面完整权限。也可将 .js 文件拖到窗口内的高亮区域安装',
         pluginDropHint: '拖到此处松开以安装插件',
         pluginDropInvalidType: '仅支持 .js 插件文件',
+        pluginInstalling: '正在安装插件…',
         pluginInstallSuccess: '已安装 {name}',
         pluginInstallInvalid: '不是有效的插件文件',
         pluginInstallDuplicate: '该插件已存在，请刷新页面后重试',
@@ -219,6 +220,7 @@ const translations = {
         pluginInstallHint: 'Only install trusted plugins: plugin code has full page privileges. You can also drag a .js file onto the highlighted area to install',
         pluginDropHint: 'Drop here to install the plugin',
         pluginDropInvalidType: 'Only .js plugin files are supported',
+        pluginInstalling: 'Installing plugin…',
         pluginInstallSuccess: 'Installed {name}',
         pluginInstallInvalid: 'Not a valid plugin file',
         pluginInstallDuplicate: 'This plugin already exists. Refresh the page and try again',
@@ -355,6 +357,7 @@ const translations = {
         pluginInstallHint: '信頼できるプラグインのみインストールしてください：プラグインはページの完全な権限を持ちます。.js ファイルをウィンドウ内のハイライト領域にドロップしてもインストールできます',
         pluginDropHint: 'ここにドロップしてインストール',
         pluginDropInvalidType: '.js プラグインファイルのみ対応しています',
+        pluginInstalling: 'プラグインをインストール中…',
         pluginInstallSuccess: '{name} をインストールしました',
         pluginInstallInvalid: '有効なプラグインファイルではありません',
         pluginInstallDuplicate: 'このプラグインは既に存在します。ページを更新して再試行してください',
@@ -741,6 +744,8 @@ const MODULE_TRANSLATIONS = {
             aiApiKeyEmpty: 'API Key不能为空',
             aiApiModelEmpty: '模型不能为空',
             aiApiRequestFailed: 'AI请求失败',
+            aiApiInvalidMessages: 'AI消息格式无效',
+            aiApiRequestAborted: 'AI请求已取消',
             aiApiParseError: 'AI响应解析失败',
             aiApiNetworkError: '网络错误',
             aiApiModuleMissing: 'AI API模块未找到，请确保 features/ai-api.js 文件存在。',
@@ -803,6 +808,8 @@ const MODULE_TRANSLATIONS = {
             aiApiKeyEmpty: 'API Key cannot be empty',
             aiApiModelEmpty: 'Model cannot be empty',
             aiApiRequestFailed: 'AI request failed',
+            aiApiInvalidMessages: 'Invalid AI message format',
+            aiApiRequestAborted: 'AI request aborted',
             aiApiParseError: 'AI response parse error',
             aiApiNetworkError: 'Network error',
             aiApiModuleMissing: 'AI API module not found. Please ensure features/ai-api.js file exists.',
@@ -865,6 +872,8 @@ const MODULE_TRANSLATIONS = {
             aiApiKeyEmpty: 'API Keyは空にできません',
             aiApiModelEmpty: 'モデルは空にできません',
             aiApiRequestFailed: 'AIリクエストに失敗しました',
+            aiApiInvalidMessages: 'AIメッセージの形式が無効です',
+            aiApiRequestAborted: 'AIリクエストがキャンセルされました',
             aiApiParseError: 'AIレスポンスの解析エラー',
             aiApiNetworkError: 'ネットワークエラー',
             aiApiModuleMissing: 'AI APIモジュールが見つかりません。features/ai-api.js ファイルが存在することを確認してください。',
@@ -986,6 +995,10 @@ const MODULE_TRANSLATIONS = {
             webrtcBrowserIncompatible: '当前浏览器不支持 WebRTC，请更换浏览器或使用手动模式',
             webrtcManualMode: '手动模式（备用）：互换长连接码',
             webrtcConnectedBadge: '局域网已连接',
+            webrtcStateIdle: '未连接',
+            webrtcStateWaiting: '等待加入',
+            webrtcStateConnecting: '连接中',
+            webrtcStateConnected: '已连接',
             syncIndicatorClickTip: '可点击查看',
             syncIndicatorTipClose: '关闭提示',
             ready: '准备就绪',
@@ -1045,6 +1058,10 @@ const MODULE_TRANSLATIONS = {
             webrtcBrowserIncompatible: 'This browser does not support WebRTC. Try another browser or use manual mode',
             webrtcManualMode: 'Manual mode (fallback): exchange long codes',
             webrtcConnectedBadge: 'LAN connected',
+            webrtcStateIdle: 'Not connected',
+            webrtcStateWaiting: 'Waiting',
+            webrtcStateConnecting: 'Connecting',
+            webrtcStateConnected: 'Connected',
             syncIndicatorClickTip: 'Click to view',
             syncIndicatorTipClose: 'Close tip',
             ready: 'Ready',
@@ -1104,6 +1121,10 @@ const MODULE_TRANSLATIONS = {
             webrtcBrowserIncompatible: 'このブラウザはWebRTCに対応していません。別のブラウザを試すか手動モードを使用してください',
             webrtcManualMode: '手動モード（フォールバック）: 長いコードを交換',
             webrtcConnectedBadge: 'LAN接続済み',
+            webrtcStateIdle: '未接続',
+            webrtcStateWaiting: '参加待ち',
+            webrtcStateConnecting: '接続中',
+            webrtcStateConnected: '接続済み',
             syncIndicatorClickTip: 'クリックして表示',
             syncIndicatorTipClose: 'ヒントを閉じる',
             ready: '準備完了',
@@ -1443,6 +1464,15 @@ function updateDynamicContent() {
         if (elements.difficultyDescription) {
             elements.difficultyDescription.textContent = t('difficultyDescription') + t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + t('grid');
         }
+        if (elements.gameMessageTitle && elements.gameMessageText) {
+            if (gameState.gameOver) {
+                elements.gameMessageTitle.textContent = t('gameOver');
+                elements.gameMessageText.textContent = t('gameOverText');
+            } else if (gameState.gameWon && !gameState.isEndlessMode) {
+                elements.gameMessageTitle.textContent = t('gameWon');
+                elements.gameMessageText.textContent = t('gameWonText');
+            }
+        }
         if (elements.undoButton) {
             elements.undoButton.title = gameState.history.length === 0 ? t('noUndo') : t('undoSteps', { steps: gameState.history.length });
         }
@@ -1469,6 +1499,9 @@ function updateDynamicContent() {
     }
     if (window.SyncIndicator) {
         window.SyncIndicator.refresh();
+    }
+    if (window.webrtcSync && typeof window.webrtcSync.refreshStatus === 'function') {
+        window.webrtcSync.refreshStatus();
     }
     if (window.aiAutoPlay && typeof window.aiAutoPlay.refresh === 'function') {
         window.aiAutoPlay.refresh();
@@ -1777,8 +1810,6 @@ const i18nConfig = {
         ['custom-grid', 'custom'],
         ['apply-custom-grid', 'apply'],
         ['cancel-custom-grid', 'cancel'],
-        ['game-message-title', 'gameWon'],
-        ['game-message-text', 'gameWonText'],
         ['game-message-button', 'tryAgain'],
         ['custom-theme-button', 'customThemeButton']
     ],
