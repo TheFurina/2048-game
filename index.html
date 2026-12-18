@@ -186,7 +186,7 @@
     <script src="./features/module-loader.js"></script>
     <script src="./features/module-events.js"></script>
     <script>
-        const gameVersion = '3.5.0-pre.2';
+        const gameVersion = '3.5.0';
         window.gameVersion = gameVersion;
         function loadCssVersion() {
             try {
@@ -420,26 +420,73 @@
                     } catch (e) {}
                     var isDark = theme === 'dark' || (theme !== 'light' && prefersDark);
                     var colors = isDark
-                        ? { bg: '#121212', title: '#e0e0e0', detail: '#9e9e9e', primary: '#ffb74d' }
-                        : { bg: '#faf8ef', title: '#8f7a66', detail: '#8f7a66', primary: '#faa31b' };
+                        ? {
+                            bg: '#121212',
+                            title: '#e0e0e0',
+                            detail: '#9e9e9e',
+                            primary: '#ffb74d',
+                            text: '#9e9e9e',
+                            spinnerTrack: '#546e7a',
+                            spinnerTop: '#ffb74d',
+                            tiles: {
+                                2: { bg: '#424242', text: '#e0e0e0' },
+                                4: { bg: '#546e7a', text: '#e0e0e0' },
+                                8: { bg: '#ff8a65', text: '#212121' },
+                                16: { bg: '#ff7043', text: '#212121' }
+                            }
+                        }
+                        : {
+                            bg: '#faf8ef',
+                            title: '#8f7a66',
+                            detail: '#8f7a66',
+                            primary: '#faa31b',
+                            text: '#8f7a66',
+                            spinnerTrack: '#cdc1b4',
+                            spinnerTop: '#faa31b',
+                            tiles: {
+                                2: { bg: '#eee4da', text: '#776e65' },
+                                4: { bg: '#ede0c8', text: '#776e65' },
+                                8: { bg: '#f2b179', text: '#f9f6f2' },
+                                16: { bg: '#f59563', text: '#f9f6f2' }
+                            }
+                        };
                     return { dark: isDark, colors: colors };
                 };
             }
             window.__applyLoadingTheme = function () {
                 var resolved = window.__resolveLoadingTheme();
                 if (resolved.dark) document.documentElement.classList.add('dark');
+                var colors = resolved.colors || {};
                 var screen = document.getElementById('loading-screen');
-                if (screen) screen.style.backgroundColor = resolved.colors.bg;
+                if (screen) {
+                    screen.style.backgroundColor = colors.bg;
+                    var heading = screen.querySelector('h1');
+                    if (heading) heading.style.color = colors.title;
+                    var loadingLabel = screen.querySelector('.loading-spinner-container span');
+                    if (loadingLabel) loadingLabel.style.color = colors.text;
+                    var spinner = screen.querySelector('.loading-spinner');
+                    if (spinner) {
+                        spinner.style.borderColor = colors.spinnerTrack;
+                        spinner.style.borderTopColor = colors.spinnerTop;
+                    }
+                    screen.querySelectorAll('.loading-tile').forEach(function (tile) {
+                        var match = tile.className.match(/loading-tile-(\d+)/);
+                        if (!match || !colors.tiles || !colors.tiles[match[1]]) return;
+                        var tileColors = colors.tiles[match[1]];
+                        tile.style.backgroundColor = tileColors.bg;
+                        tile.style.color = tileColors.text;
+                    });
+                }
                 var titleEl = document.getElementById('loading-error-text');
-                if (titleEl) titleEl.style.color = resolved.colors.title;
+                if (titleEl) titleEl.style.color = colors.title;
                 var detailEl = document.getElementById('loading-error-detail');
                 if (detailEl) {
-                    detailEl.style.color = resolved.colors.detail;
+                    detailEl.style.color = colors.detail;
                     detailEl.style.opacity = '0.7';
                 }
                 var btn = document.getElementById('loading-reload-btn');
                 if (btn) {
-                    btn.style.backgroundColor = resolved.colors.primary;
+                    btn.style.backgroundColor = colors.primary;
                     btn.style.color = '#ffffff';
                 }
             };
@@ -596,8 +643,8 @@
         <div id="game-touch-area" class="mt-4 h-5 bg-transparent"></div>
         <div id="game-message" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden" role="dialog" aria-labelledby="game-message-title" aria-modal="true" data-modal-layout="none">
             <div class="bg-white dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl transform transition-all duration-300 ease-in-out scale-95 opacity-0">
-                <h2 id="game-message-title" class="text-2xl font-bold text-secondary dark:text-dark-text mb-4" data-i18n="gameWon"></h2>
-                <p id="game-message-text" class="text-secondary/80 mb-6" data-i18n="gameWonText"></p>
+                <h2 id="game-message-title" class="text-2xl font-bold text-secondary dark:text-dark-text mb-4"></h2>
+                <p id="game-message-text" class="text-secondary/80 mb-6"></p>
                 <div id="game-message-actions" class="flex flex-col gap-3">
                     <button id="game-message-continue-button" class="hidden bg-secondary hover:bg-secondary/90 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-secondary/50">
                         <i class="fa-solid fa-infinity mr-2"></i><span data-i18n="continueGame"></span>
@@ -692,7 +739,7 @@
                             <i class="fa-solid fa-paint-roller mr-2"></i><span data-i18n="appearanceAndSound"></span>
                         </h3>
                         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 p-3 shadow-sm">
-                            <div class="settings-select-row flex items-center justify-between mt-2 mb-2 px-2">
+                            <div class="flex items-center justify-between mt-2 mb-2 px-2">
                                 <label for="theme-toggle" class="text-gray-700 dark:text-dark-muted" data-i18n="theme"></label>
                                 <div class="custom-select relative w-full max-w-[180px]">
                                     <div class="select-selected flex items-center justify-between px-3 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white rounded-md border border-gray-300 dark:border-gray-600 cursor-pointer transition-all duration-200 hover:border-primary/50">
@@ -1274,7 +1321,7 @@
             segments.push(`${difficulty} ${grid}`);
             segments.push(`${i18n.t('score')} ${gameState.score}`);
             const defaultTitle = segments.join(' · ');
-            document.title = moduleHooks.reduce('title:compose', defaultTitle, {
+            const titleContext = {
                 pageTitle: pageTitle,
                 mode: mode,
                 difficulty: difficulty,
@@ -1282,7 +1329,12 @@
                 gridCols: gameState.gridCols,
                 grid: grid,
                 score: gameState.score
-            });
+            };
+            let composedTitle = defaultTitle;
+            if (window.customPageTitle && typeof window.customPageTitle.getTitle === 'function') {
+                composedTitle = window.customPageTitle.getTitle(composedTitle, titleContext);
+            }
+            document.title = moduleHooks.reduce('title:compose', composedTitle, titleContext);
         }
         function createEmptyGrid() {
             const grid = [];
@@ -2080,6 +2132,7 @@
             gameState.history = [];
             elements.scoreDisplay.textContent = gameState.score;
             elements.bestScoreDisplay.textContent = previousBestScore;
+            updateDocumentTitle();
             document.querySelector('.game-container').classList.remove('grid-3x3', 'grid-4x4', 'grid-5x5');
             document.querySelector('.game-container').classList.add(`grid-${gridRows}x${gridCols}`);
             initGridContainer();
@@ -2092,7 +2145,6 @@
             elements.modeDescription.textContent = i18n.t('modeDescription') + (isEndlessMode ? i18n.t('endlessModeDesc') : i18n.t('standardMode'));
             elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gridRows}×${gridCols}` + i18n.t('grid');
             hideGameMessage();
-            updateDocumentTitle();
             updateUndoButtonState();
             saveGameState();
         }
@@ -2112,17 +2164,8 @@
                 gameState.vibrationLossEnabled = true;
                 gameState.difficulty = 'medium';
                 applyThemeSetting('auto', {});
-                const selectedValue = document.querySelector('.select-selected span');
-                const selectOptions = document.querySelectorAll('.select-item');
-                if (selectedValue && selectOptions.length > 0) {
-                    selectOptions.forEach(option => {
-                        if (option.getAttribute('data-value') === 'auto') {
-                            selectedValue.innerHTML = option.innerHTML;
-                            option.classList.add('selected');
-                        } else {
-                            option.classList.remove('selected');
-                        }
-                    });
+                if (window.customSelect && typeof window.customSelect.refreshByNative === 'function') {
+                    window.customSelect.refreshByNative(elements.themeToggle);
                 }
                 elements.gpuAccelerationToggle.checked = true;
                 elements.tileAnimation.checked = true;
@@ -2159,6 +2202,7 @@
                 }
                 updateDifficultyButtons();
                 elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + i18n.t('grid');
+                updateDocumentTitle();
                 renderAllTiles();
                 saveGameState();
                 if (window.i18n) {
@@ -2501,18 +2545,21 @@
                 gameState.difficulty = 'easy';
                 updateDifficultyButtons();
                 elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + i18n.t('grid');
+                updateDocumentTitle();
                 saveGameState();
             });
             elements.mediumModeButton.addEventListener('click', () => {
                 gameState.difficulty = 'medium';
                 updateDifficultyButtons();
                 elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + i18n.t('grid');
+                updateDocumentTitle();
                 saveGameState();
             });
             elements.hardModeButton.addEventListener('click', () => {
                 gameState.difficulty = 'hard';
                 updateDifficultyButtons();
                 elements.difficultyDescription.textContent = i18n.t('difficultyDescription') + i18n.t(gameState.difficulty) + ` - ${gameState.gridRows}×${gameState.gridCols}` + i18n.t('grid');
+                updateDocumentTitle();
                 saveGameState();
             });
         }
@@ -2868,7 +2915,6 @@
             } else {
                 initGame(false, 4, 4);
             }
-            window.__gameStateReady = true;
             updateDocumentTitle();
             updateUndoButtonState();
         }
@@ -2912,27 +2958,31 @@
             var missingBootAssets = typeof window.__getEssentialAssetsMissing === 'function' ? window.__getEssentialAssetsMissing() : [];
             console.error('Essential assets failed to load:', missingBootAssets.join(', '));
             if (typeof window.__showEssentialAssetsError === 'function') window.__showEssentialAssetsError(missingBootAssets);
-        } else window.modulesReadyPromise.then(() => {
-            loadCssVersion();
-            console.log('2048 v' + gameVersion);
-            const versionInfo = document.getElementById('version-info');
-            if (versionInfo) {
-                versionInfo.textContent = i18n.t('versionInfo', { version: gameVersion });
-            }
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', startGame);
-            } else {
-                startGame();
-            }
-        }).catch(function(error) {
-            console.error('Module loading failed:', error);
-            var show = function() { showLoadingError(error); };
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', show);
-            } else {
-                show();
-            }
-        });
+        } else {
+            var coreReady = window.coreModulesReadyPromise && typeof window.coreModulesReadyPromise.then === 'function' ? window.coreModulesReadyPromise : window.modulesReadyPromise;
+            if (coreReady !== window.modulesReadyPromise) window.modulesReadyPromise.catch(function () {});
+            coreReady.then(() => {
+                loadCssVersion();
+                console.log('2048 v' + gameVersion);
+                const versionInfo = document.getElementById('version-info');
+                if (versionInfo) {
+                    versionInfo.textContent = i18n.t('versionInfo', { version: gameVersion });
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', startGame);
+                } else {
+                    startGame();
+                }
+            }).catch(function(error) {
+                console.error('Module loading failed:', error);
+                var show = function() { showLoadingError(error); };
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', show);
+                } else {
+                    show();
+                }
+            });
+        }
     </script>
         </main>
     <script>

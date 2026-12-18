@@ -1,4 +1,4 @@
-const customSelectVersion = '1.7';
+const customSelectVersion = '1.8';
 window.customSelectVersion = customSelectVersion;
 window.customSelectModuleLoaded = true;
 function collapseSelectItems(items) {
@@ -163,6 +163,29 @@ function prepareSelectKeyboard(customSelect) {
         reset();
     });
 }
+function markResponsiveRows(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    const candidates = [];
+    if (scope.matches && scope.matches('div, section, li, form, p')) candidates.push(scope);
+    if (scope.querySelectorAll) scope.querySelectorAll('div, section, li, form, p').forEach(function (element) {
+        candidates.push(element);
+    });
+    candidates.forEach(function (row) {
+        if (!row.classList.contains('flex') || row.classList.contains('flex-col') || row.classList.contains('inline-flex')) return;
+        if (row.classList.contains('modal-header') || row.closest('.modal-header') || row.closest('.custom-select')) return;
+        const children = Array.prototype.slice.call(row.children);
+        const hasControl = children.some(function (child) {
+            return child.matches('select, input, textarea, button, .custom-select, label');
+        });
+        if (!hasControl) return;
+        const hasText = children.some(function (child) {
+            if (child.matches('.custom-select')) return false;
+            return child.textContent.trim().length > 0;
+        });
+        if (!hasText) return;
+        row.classList.add('responsive-row');
+    });
+}
 let selectKeyboardObserver = null;
 function observeDynamicSelects() {
     if (selectKeyboardObserver || !window.MutationObserver) return;
@@ -170,6 +193,7 @@ function observeDynamicSelects() {
         mutations.forEach(function (mutation) {
             mutation.addedNodes.forEach(function (node) {
                 if (!node || node.nodeType !== 1) return;
+                markResponsiveRows(node);
                 if (node.classList && node.classList.contains('custom-select')) prepareSelectKeyboard(node);
                 if (node.querySelectorAll) node.querySelectorAll('.custom-select').forEach(prepareSelectKeyboard);
             });
@@ -276,7 +300,16 @@ function refreshCustomSelect(customSelect) {
         }
     });
 }
+function refreshCustomSelectByNative(nativeSelect) {
+    if (!nativeSelect) return false;
+    const parent = nativeSelect.parentElement;
+    const wrapper = parent ? parent.querySelector('.custom-select') : null;
+    if (!wrapper) return false;
+    refreshCustomSelect(wrapper);
+    return true;
+}
 function initCustomSelects() {
+    markResponsiveRows(document);
     const customSelects = document.querySelectorAll('.custom-select');
     customSelects.forEach(customSelect => {
         if (!isCustomSelectUsable(customSelect)) {
@@ -331,6 +364,7 @@ window.customSelect = {
     version: customSelectVersion,
     init: initCustomSelects,
     refresh: refreshCustomSelect,
+    refreshByNative: refreshCustomSelectByNative,
     fallbackToNative: fallbackUnusableSelects,
     domMode: 'none',
     isDomReady: function () { return true; },

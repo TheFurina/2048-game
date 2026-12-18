@@ -1,6 +1,6 @@
-const webRTCSyncVersion = '1.1';
+const webRTCSyncVersion = '1.2';
 window.webRTCSyncVersion = webRTCSyncVersion;
-const webRTCSyncDomTemplates = {"#module-dom-root": "        <div id=\"webrtc-modal\" class=\"fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden\" role=\"dialog\" aria-labelledby=\"webrtc-modal-title\" aria-modal=\"true\">\n            <div class=\"bg-white dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl relative transform transition-all duration-300 scale-95 opacity-0\">\n                <h2 id=\"webrtc-modal-title\" class=\"text-2xl font-bold text-secondary dark:text-dark-text mb-4\" data-i18n=\"webrtcModalTitle\"></h2>\n                <button id=\"close-webrtc-modal\" class=\"text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white\" title=\"关闭\">\n                    <i class=\"fa-solid fa-times\"></i>\n                </button>\n                <div id=\"webrtc-select-section\">\n                    <p class=\"text-gray-700 dark:text-dark-muted mb-4\" data-i18n=\"webrtcSelectDesc\"></p>\n                    <div id=\"webrtc-select-actions\" class=\"flex flex-col gap-4 mb-6\">\n                        <button id=\"webrtc-host-button\" class=\"bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-tower-broadcast mr-2\"></i><span data-i18n=\"webrtcCreateConnection\"></span>\n                        </button>\n                        <button id=\"webrtc-join-button\" class=\"bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-link mr-2\"></i><span data-i18n=\"webrtcJoinConnection\"></span>\n                        </button>\n                    </div>\n                    <div id=\"webrtc-connected-panel\" style=\"display: none;\" class=\"mb-6\">\n                        <p class=\"text-green-600 dark:text-green-400 font-bold mb-2\"><i class=\"fa-solid fa-circle-check mr-1\"></i><span data-i18n=\"webrtcConnected\"></span></p>\n                        <p class=\"text-gray-500 dark:text-dark-muted text-xs mb-4\" data-i18n=\"syncLiveHint\"></p>\n                        <button id=\"webrtc-select-disconnect-button\" class=\"bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-link-slash mr-2\"></i><span data-i18n=\"disconnectConnection\"></span>\n                        </button>\n                    </div>\n                </div>\n                <div id=\"webrtc-host-section\" style=\"display: none;\">\n                    <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcQuickHostTitle\"></p>\n                    <div class=\"flex justify-center mb-3\">\n                        <div id=\"webrtc-room-code\" class=\"text-4xl font-bold tracking-[0.35em] text-primary dark:text-dark-primary bg-gray-100 dark:bg-gray-800 rounded-lg px-6 py-3 select-all\">------</div>\n                    </div>\n                    <div class=\"flex flex-wrap gap-2 justify-center mb-2\">\n                        <button id=\"webrtc-copy-room-code\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md\">\n                            <i class=\"fa-solid fa-copy mr-1\"></i><span data-i18n=\"webrtcCopyRoomCode\"></span>\n                        </button>\n                        <button id=\"webrtc-room-regenerate\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md\">\n                            <i class=\"fa-solid fa-rotate-right mr-1\"></i><span data-i18n=\"webrtcRoomRegenerate\"></span>\n                        </button>\n                    </div>\n                    <p id=\"webrtc-room-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line mb-4\"></p>\n                    <details id=\"webrtc-host-manual\" class=\"mb-4 text-left\">\n                        <summary class=\"cursor-pointer text-sm text-gray-500 dark:text-dark-muted select-none\" data-i18n=\"webrtcManualMode\"></summary>\n                        <div class=\"mt-3\">\n                            <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcHostStep1\"></p>\n                            <textarea id=\"webrtc-offer-code\" readonly class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                            <button id=\"webrtc-copy-offer\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md mb-4\">\n                                <i class=\"fa-solid fa-copy mr-1\"></i><span data-i18n=\"webrtcCopyOffer\"></span>\n                            </button>\n                            <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcHostStep2\"></p>\n                            <textarea id=\"webrtc-answer-input\" class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                            <button id=\"webrtc-accept-answer-button\" class=\"bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-md mb-4\"><span data-i18n=\"webrtcFinishConnection\"></span></button>\n                            <p id=\"webrtc-host-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line\"></p>\n                        </div>\n                    </details>\n                    <button id=\"webrtc-host-back\" class=\"bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 font-bold py-3 px-6 rounded-md\"><i class=\"fa-solid fa-arrow-left mr-2\"></i><span data-i18n=\"cancel\"></span></button>\n                </div>\n                <div id=\"webrtc-join-section\" style=\"display: none;\">\n                    <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcQuickJoinTitle\"></p>\n                    <div class=\"flex justify-center mb-3\">\n                        <input id=\"webrtc-room-code-input\" maxlength=\"6\" inputmode=\"numeric\" autocomplete=\"off\" class=\"w-full max-w-xs text-center text-3xl font-bold tracking-[0.3em] text-secondary dark:text-dark-text bg-gray-100 dark:bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary\" placeholder=\"000000\">\n                    </div>\n                    <button id=\"webrtc-join-room-button\" class=\"bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-md mb-2\"><span data-i18n=\"webrtcConnectRoom\"></span></button>\n                    <p id=\"webrtc-join-room-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line mb-4\"></p>\n                    <details id=\"webrtc-join-manual\" class=\"mb-4 text-left\">\n                        <summary class=\"cursor-pointer text-sm text-gray-500 dark:text-dark-muted select-none\" data-i18n=\"webrtcManualMode\"></summary>\n                        <div class=\"mt-3\">\n                            <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcJoinPasteOffer\"></p>\n                            <textarea id=\"webrtc-offer-input\" class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                            <button id=\"webrtc-generate-answer-button\" class=\"bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-md mb-4\"><span data-i18n=\"webrtcGenerateAnswer\"></span></button>\n                            <div id=\"webrtc-answer-box\" style=\"display: none;\">\n                                <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcJoinStep2\"></p>\n                                <textarea id=\"webrtc-answer-code\" readonly class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                                <button id=\"webrtc-copy-answer\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md mb-4\">\n                                    <i class=\"fa-solid fa-copy mr-1\"></i><span data-i18n=\"webrtcCopyAnswer\"></span>\n                                </button>\n                            </div>\n                            <p id=\"webrtc-join-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line\"></p>\n                        </div>\n                    </details>\n                    <button id=\"webrtc-join-back\" class=\"bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 font-bold py-3 px-6 rounded-md\"><i class=\"fa-solid fa-arrow-left mr-2\"></i><span data-i18n=\"cancel\"></span></button>\n                </div>\n                <div id=\"webrtc-connected-section\" style=\"display: none;\">\n                    <p class=\"text-green-600 font-bold mb-4\" data-i18n=\"webrtcConnected\" data-i18n-mode=\"icon+text\"><i class=\"fa-solid fa-circle-check mr-1\"></i></p>\n                    <div class=\"flex items-center justify-center gap-2 mb-2\">\n                        <input type=\"checkbox\" id=\"webrtc-settings-checkbox\" class=\"w-4 h-4 text-primary bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded\" checked>\n                        <label for=\"webrtc-settings-checkbox\" class=\"text-sm text-gray-700 dark:text-dark-text\" data-i18n=\"includeSettings\"></label>\n                    </div>\n                    <div class=\"flex items-center justify-center gap-2 mb-4\">\n                        <input type=\"checkbox\" id=\"webrtc-live-sync-checkbox\" class=\"w-4 h-4 text-primary bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded\" checked>\n                        <label for=\"webrtc-live-sync-checkbox\" class=\"text-sm text-gray-700 dark:text-dark-text\" data-i18n=\"liveSyncData\"></label>\n                    </div>\n                    <button id=\"webrtc-send-button\" class=\"bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-md shadow-md mb-4\">\n                        <i class=\"fa-solid fa-paper-plane mr-2\"></i><span data-i18n=\"webrtcSendData\"></span>\n                    </button>\n                    <p id=\"webrtc-connected-status\" class=\"text-sm text-gray-500 dark:text-dark-muted mb-4\"></p>\n                    <div class=\"flex flex-wrap gap-3 justify-center\">\n                        <button id=\"webrtc-disconnect-button\" class=\"bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-link-slash mr-2\"></i><span data-i18n=\"disconnectConnection\"></span>\n                        </button>\n                        <button id=\"webrtc-connected-back\" class=\"bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 font-bold py-3 px-6 rounded-md\"><i class=\"fa-solid fa-arrow-left mr-2\"></i><span data-i18n=\"cancel\"></span></button>\n                    </div>\n                </div>\n            </div>\n        </div>", "#settings-module-data": "                            <button id=\"webrtc-sync-button\" class=\"flex items-center justify-between w-full px-4 py-3 text-gray-700 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition-all duration-200 rounded-lg\">\n                                <span class=\"flex items-center\">\n                                    <i class=\"fa-solid fa-wifi w-5 mr-2\"></i>\n                                    <span data-i18n=\"webrtcModalTitle\"></span>\n                                </span>\n                                <i class=\"fa-solid fa-chevron-right text-xs\"></i>\n                            </button>"};
+const webRTCSyncDomTemplates = {"#module-dom-root": "        <div id=\"webrtc-modal\" class=\"fixed inset-0 flex items-center justify-center bg-black/50 z-50 hidden\" role=\"dialog\" aria-labelledby=\"webrtc-modal-title\" aria-modal=\"true\">\n            <div class=\"bg-white dark:bg-dark-surface rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto text-center shadow-xl relative transform transition-all duration-300 scale-95 opacity-0\">\n                <h2 id=\"webrtc-modal-title\" class=\"text-2xl font-bold text-secondary dark:text-dark-text mb-4\" data-i18n=\"webrtcModalTitle\"></h2>\n                <button id=\"close-webrtc-modal\" class=\"text-secondary/60 hover:text-secondary focus:outline-none absolute top-5 right-8 text-xl dark:text-dark-muted dark:hover:text-white\" title=\"关闭\">\n                    <i class=\"fa-solid fa-times\"></i>\n                </button>\n                <div id=\"webrtc-select-section\">\n                    <p class=\"text-gray-700 dark:text-dark-muted mb-4\" data-i18n=\"webrtcSelectDesc\"></p>\n                    <div id=\"webrtc-select-actions\" class=\"flex flex-col gap-4 mb-6\">\n                        <button id=\"webrtc-host-button\" class=\"bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-tower-broadcast mr-2\"></i><span data-i18n=\"webrtcCreateConnection\"></span>\n                        </button>\n                        <button id=\"webrtc-join-button\" class=\"bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-link mr-2\"></i><span data-i18n=\"webrtcJoinConnection\"></span>\n                        </button>\n                    </div>\n                    <div id=\"webrtc-connected-panel\" style=\"display: none;\" class=\"mb-6\">\n                        <p class=\"text-green-600 dark:text-green-400 font-bold mb-2\"><i class=\"fa-solid fa-circle-check mr-1\"></i><span data-i18n=\"webrtcConnected\"></span></p>\n                        <p class=\"text-gray-500 dark:text-dark-muted text-xs mb-4\" data-i18n=\"syncLiveHint\"></p>\n                        <button id=\"webrtc-select-disconnect-button\" class=\"bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-link-slash mr-2\"></i><span data-i18n=\"disconnectConnection\"></span>\n                        </button>\n                    </div>\n                </div>\n                <div id=\"webrtc-host-section\" style=\"display: none;\">\n                    <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcQuickHostTitle\"></p>\n                    <div class=\"flex justify-center mb-3\">\n                        <div id=\"webrtc-room-code\" class=\"w-full max-w-xs text-center text-3xl font-bold font-mono tracking-[0.3em] text-primary dark:text-dark-primary bg-gray-100 dark:bg-gray-800 rounded-lg px-4 py-3 select-all\">------</div>\n                    </div>\n                    <div class=\"flex flex-wrap gap-2 justify-center mb-2\">\n                        <button id=\"webrtc-copy-room-code\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md\">\n                            <i class=\"fa-solid fa-copy mr-1\"></i><span data-i18n=\"webrtcCopyRoomCode\"></span>\n                        </button>\n                        <button id=\"webrtc-room-regenerate\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md\">\n                            <i class=\"fa-solid fa-rotate-right mr-1\"></i><span data-i18n=\"webrtcRoomRegenerate\"></span>\n                        </button>\n                    </div>\n                    <p id=\"webrtc-room-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line mb-4\"></p>\n                    <details id=\"webrtc-host-manual\" class=\"mb-4 text-left\">\n                        <summary class=\"cursor-pointer text-sm text-gray-500 dark:text-dark-muted select-none\" data-i18n=\"webrtcManualMode\"></summary>\n                        <div class=\"mt-3\">\n                            <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcHostStep1\"></p>\n                            <textarea id=\"webrtc-offer-code\" readonly class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                            <button id=\"webrtc-copy-offer\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md mb-4\">\n                                <i class=\"fa-solid fa-copy mr-1\"></i><span data-i18n=\"webrtcCopyOffer\"></span>\n                            </button>\n                            <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcHostStep2\"></p>\n                            <textarea id=\"webrtc-answer-input\" class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                            <button id=\"webrtc-accept-answer-button\" class=\"bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-md mb-4\"><span data-i18n=\"webrtcFinishConnection\"></span></button>\n                            <p id=\"webrtc-host-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line\"></p>\n                        </div>\n                    </details>\n                    <button id=\"webrtc-host-back\" class=\"bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 font-bold py-3 px-6 rounded-md\"><i class=\"fa-solid fa-arrow-left mr-2\"></i><span data-i18n=\"cancel\"></span></button>\n                </div>\n                <div id=\"webrtc-join-section\" style=\"display: none;\">\n                    <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcQuickJoinTitle\"></p>\n                    <div class=\"flex justify-center mb-3\">\n                        <input id=\"webrtc-room-code-input\" maxlength=\"6\" inputmode=\"numeric\" autocomplete=\"off\" class=\"w-full max-w-xs text-center text-3xl font-bold font-mono tracking-[0.3em] text-secondary dark:text-dark-text bg-gray-100 dark:bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary\">\n                    </div>\n                    <button id=\"webrtc-join-room-button\" class=\"bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-md mb-2\"><span data-i18n=\"webrtcConnectRoom\"></span></button>\n                    <p id=\"webrtc-join-room-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line mb-4\"></p>\n                    <details id=\"webrtc-join-manual\" class=\"mb-4 text-left\">\n                        <summary class=\"cursor-pointer text-sm text-gray-500 dark:text-dark-muted select-none\" data-i18n=\"webrtcManualMode\"></summary>\n                        <div class=\"mt-3\">\n                            <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcJoinPasteOffer\"></p>\n                            <textarea id=\"webrtc-offer-input\" class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                            <button id=\"webrtc-generate-answer-button\" class=\"bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-md mb-4\"><span data-i18n=\"webrtcGenerateAnswer\"></span></button>\n                            <div id=\"webrtc-answer-box\" style=\"display: none;\">\n                                <p class=\"text-gray-600 dark:text-dark-muted text-sm mb-2\" data-i18n=\"webrtcJoinStep2\"></p>\n                                <textarea id=\"webrtc-answer-code\" readonly class=\"w-full h-24 p-2 text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-dark-text rounded-md mb-2\"></textarea>\n                                <button id=\"webrtc-copy-answer\" class=\"bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 text-sm font-bold py-2 px-4 rounded-md mb-4\">\n                                    <i class=\"fa-solid fa-copy mr-1\"></i><span data-i18n=\"webrtcCopyAnswer\"></span>\n                                </button>\n                            </div>\n                            <p id=\"webrtc-join-status\" class=\"text-sm text-gray-500 dark:text-dark-muted whitespace-pre-line\"></p>\n                        </div>\n                    </details>\n                    <button id=\"webrtc-join-back\" class=\"bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 font-bold py-3 px-6 rounded-md\"><i class=\"fa-solid fa-arrow-left mr-2\"></i><span data-i18n=\"cancel\"></span></button>\n                </div>\n                <div id=\"webrtc-connected-section\" style=\"display: none;\">\n                    <p class=\"text-green-600 font-bold mb-4\" data-i18n=\"webrtcConnected\" data-i18n-mode=\"icon+text\"><i class=\"fa-solid fa-circle-check mr-1\"></i></p>\n                    <div class=\"flex items-center justify-center gap-2 mb-2\">\n                        <input type=\"checkbox\" id=\"webrtc-settings-checkbox\" class=\"w-4 h-4 text-primary bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded\" checked>\n                        <label for=\"webrtc-settings-checkbox\" class=\"text-sm text-gray-700 dark:text-dark-text\" data-i18n=\"includeSettings\"></label>\n                    </div>\n                    <div class=\"flex items-center justify-center gap-2 mb-4\">\n                        <input type=\"checkbox\" id=\"webrtc-live-sync-checkbox\" class=\"w-4 h-4 text-primary bg-gray-100 dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded\" checked>\n                        <label for=\"webrtc-live-sync-checkbox\" class=\"text-sm text-gray-700 dark:text-dark-text\" data-i18n=\"liveSyncData\"></label>\n                    </div>\n                    <button id=\"webrtc-send-button\" class=\"bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-md shadow-md mb-4\">\n                        <i class=\"fa-solid fa-paper-plane mr-2\"></i><span data-i18n=\"webrtcSendData\"></span>\n                    </button>\n                    <p id=\"webrtc-connected-status\" class=\"text-sm text-gray-500 dark:text-dark-muted mb-4\"></p>\n                    <div class=\"flex flex-wrap gap-3 justify-center\">\n                        <button id=\"webrtc-disconnect-button\" class=\"bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-md shadow-md transition-all duration-200\">\n                            <i class=\"fa-solid fa-link-slash mr-2\"></i><span data-i18n=\"disconnectConnection\"></span>\n                        </button>\n                        <button id=\"webrtc-connected-back\" class=\"bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-dark-text text-gray-800 font-bold py-3 px-6 rounded-md\"><i class=\"fa-solid fa-arrow-left mr-2\"></i><span data-i18n=\"cancel\"></span></button>\n                    </div>\n                </div>\n            </div>\n        </div>", "#settings-module-data": "                            <button id=\"webrtc-sync-button\" class=\"flex items-center justify-between w-full px-4 py-3 text-gray-700 dark:text-dark-muted hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition-all duration-200 rounded-lg\">\n                                <span class=\"flex items-center\">\n                                    <i class=\"fa-solid fa-wifi w-5 mr-2\"></i>\n                                    <span data-i18n=\"webrtcModalTitle\"></span>\n                                </span>\n                                <span class=\"flex items-center gap-2\">\n                                    <span id=\"webrtc-sync-button-status\" class=\"text-xs font-medium text-gray-400 dark:text-dark-muted\"></span>\n                                    <i class=\"fa-solid fa-chevron-right text-xs\"></i>\n                                </span>\n                            </button>"};
 if (window.i18n && typeof window.i18n.registerModule === 'function') {
     window.i18n.registerModule('webrtc');
 }
@@ -462,19 +462,35 @@ window.SyncLive = window.SyncLive || {
 };
 window.SyncIndicator = window.SyncIndicator || {
     connections: {},
+    pending: {},
     tipDismissed: false,
     meta: {
         webrtc: { labelKey: 'webrtcConnectedBadge', icon: 'fa-solid fa-wifi' }
     },
     set(name) {
         this.connections[name] = true;
+        delete this.pending[name];
+        this.render();
+    },
+    setPending(name, info) {
+        this.pending[name] = info || {};
+        this.render();
+    },
+    clearPending(name) {
+        if (name) {
+            delete this.pending[name];
+        } else {
+            this.pending = {};
+        }
         this.render();
     },
     clear(name) {
         if (name) {
             delete this.connections[name];
+            delete this.pending[name];
         } else {
             this.connections = {};
+            this.pending = {};
         }
         this.render();
     },
@@ -486,8 +502,9 @@ window.SyncIndicator = window.SyncIndicator || {
         if (!indicator) {
             return;
         }
-        const active = Object.keys(this.meta).filter(name => this.connections[name]);
-        if (!active.length) {
+        const active = Object.keys(this.connections).filter(name => this.connections[name]);
+        const pendingNames = Object.keys(this.pending).filter(name => this.pending[name]);
+        if (!active.length && !pendingNames.length) {
             indicator.classList.add('hidden');
             indicator.classList.remove('flex');
             indicator.innerHTML = '';
@@ -497,6 +514,29 @@ window.SyncIndicator = window.SyncIndicator || {
         indicator.classList.add('flex');
         indicator.innerHTML = '';
         const t = key => window.i18n ? window.i18n.t(key) : key;
+        pendingNames.forEach(name => {
+            const info = this.pending[name] || {};
+            const group = document.createElement('span');
+            group.className = 'sync-indicator-group flex items-center gap-1';
+            const pendingBtn = document.createElement('button');
+            pendingBtn.type = 'button';
+            pendingBtn.className = 'sync-open flex items-center text-amber-500 dark:text-amber-400 hover:text-amber-600 dark:hover:text-amber-300 font-semibold transition-colors focus:outline-none';
+            pendingBtn.dataset.transport = name;
+            pendingBtn.dataset.mode = info.mode || 'select';
+            pendingBtn.innerHTML = '<i class="' + (info.icon || 'fa-solid fa-wifi') + ' mr-1"></i>';
+            const pendingLabel = document.createElement('span');
+            pendingLabel.textContent = info.text || t('webrtcStateWaiting');
+            pendingBtn.appendChild(pendingLabel);
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'sync-disconnect text-secondary/40 hover:text-red-500 dark:text-dark-muted/60 dark:hover:text-red-400 transition-colors focus:outline-none';
+            cancelBtn.dataset.transport = name;
+            cancelBtn.title = t('cancel');
+            cancelBtn.textContent = t('cancel');
+            group.appendChild(pendingBtn);
+            group.appendChild(cancelBtn);
+            indicator.appendChild(group);
+        });
         active.forEach(name => {
             const meta = this.meta[name];
             const group = document.createElement('span');
@@ -549,7 +589,7 @@ function setupSyncIndicator() {
             const openBtn = event.target.closest('.sync-open');
             if (openBtn) {
                 if (openBtn.dataset.transport === 'webrtc') {
-                    showWebRTCModal('connected');
+                    showWebRTCModal(openBtn.dataset.mode || 'connected');
                 }
                 return;
             }
@@ -762,15 +802,66 @@ function initWebRTCSync() {
         disconnect: () => handleWebRTCManualDisconnect(),
         onSendError: () => handleWebRTCDisconnected()
     });
+    refreshWebRTCStatus();
+}
+const WEBRTC_STATUS_META = {
+    idle: { key: 'webrtcStateIdle', icon: 'fa-solid fa-wifi', cls: 'text-gray-400 dark:text-dark-muted' },
+    hosting: { key: 'webrtcStateWaiting', icon: 'fa-solid fa-tower-broadcast', cls: 'text-amber-500 dark:text-amber-400', mode: 'host' },
+    joining: { key: 'webrtcStateConnecting', icon: 'fa-solid fa-link', cls: 'text-amber-500 dark:text-amber-400', mode: 'join' },
+    connected: { key: 'webrtcStateConnected', icon: 'fa-solid fa-circle-check', cls: 'text-green-600 dark:text-green-400' }
+};
+function getWebRTCStatusState() {
+    if (!webRTCSyncInstance) {
+        return 'idle';
+    }
+    if (webRTCSyncInstance.connected) {
+        return 'connected';
+    }
+    const peerAlive = !!(webRTCSyncInstance.peer && !webRTCSyncInstance.peer.destroyed);
+    const role = webRTCSyncInstance.role;
+    if (!peerAlive) {
+        return 'idle';
+    }
+    if (role === 'room-host' || role === 'host') {
+        return 'hosting';
+    }
+    if (role === 'room-joiner' || role === 'joiner') {
+        return 'joining';
+    }
+    return 'idle';
+}
+function applyWebRTCStatus(state) {
+    const meta = WEBRTC_STATUS_META[state] || WEBRTC_STATUS_META.idle;
+    const label = webrtcT(meta.key);
+    const badge = document.getElementById('webrtc-sync-button-status');
+    if (badge) {
+        badge.textContent = label;
+        badge.className = 'text-xs font-medium ' + meta.cls;
+    }
+    if (!window.SyncIndicator) {
+        return;
+    }
+    if (meta.mode) {
+        window.SyncIndicator.setPending('webrtc', { text: label, icon: meta.icon, mode: meta.mode });
+    } else {
+        window.SyncIndicator.clearPending('webrtc');
+    }
+}
+function refreshWebRTCStatus() {
+    applyWebRTCStatus(getWebRTCStatusState());
 }
 function handleWebRTCConnected() {
     window.SyncIndicator.set('webrtc');
+    applyWebRTCStatus('connected');
     const checkbox = document.getElementById('webrtc-settings-checkbox');
     window.SyncLive.setIncludeSettings('webrtc', checkbox ? checkbox.checked : true);
     const liveSyncCheckbox = document.getElementById('webrtc-live-sync-checkbox');
     window.SyncLive.setEnabled('webrtc', liveSyncCheckbox ? liveSyncCheckbox.checked : true);
     syncWebRTCAutoPlayConnection();
-    showWebRTCModal('connected');
+    const modal = document.getElementById('webrtc-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+        showWebRTCModal('connected');
+    }
     setWebrtcStatus('webrtc-connected-status', webrtcT('webrtcConnectedReady'));
 }
 function handleWebRTCDisconnected() {
@@ -780,6 +871,7 @@ function handleWebRTCDisconnected() {
         window.aiAutoPlay.setSyncMirror(false);
     }
     window.SyncIndicator.clear('webrtc');
+    applyWebRTCStatus('idle');
     setWebrtcStatus('webrtc-connected-status', webrtcT('webrtcDisconnected'));
     updateWebRTCSelectPanel();
     const modal = document.getElementById('webrtc-modal');
@@ -828,7 +920,16 @@ function setupWebRTCUI() {
     const webrtcHostManual = document.getElementById('webrtc-host-manual');
     if (webrtcSyncBtn) {
         webrtcSyncBtn.addEventListener('click', () => {
-            showWebRTCModal(webRTCSyncInstance && webRTCSyncInstance.connected ? 'connected' : 'select');
+            const instance = webRTCSyncInstance;
+            if (instance && instance.connected) {
+                showWebRTCModal('connected');
+            } else if (instance && (instance.role === 'room-host' || instance.role === 'host') && ((instance.peer && !instance.peer.destroyed) || instance.pc)) {
+                showWebRTCModal('host');
+            } else if (instance && (instance.role === 'room-joiner' || instance.role === 'joiner') && ((instance.peer && !instance.peer.destroyed) || instance.pc)) {
+                showWebRTCModal('join');
+            } else {
+                showWebRTCModal('select');
+            }
         });
     }
     if (webrtcHostBtn) {
@@ -893,9 +994,6 @@ function setupWebRTCUI() {
     if (closeWebrtcModal) {
         closeWebrtcModal.addEventListener('click', () => {
             hideWebRTCModal();
-            if (webRTCSyncInstance && !webRTCSyncInstance.connected) {
-                webRTCSyncInstance.close();
-            }
         });
     }
     ['webrtc-disconnect-button', 'webrtc-select-disconnect-button'].forEach(id => {
@@ -947,9 +1045,11 @@ async function handleWebRTCHost() {
         if (!modal || modal._webrtcMode === 'host') {
             setWebrtcStatus('webrtc-room-status', webrtcT('webrtcWaitingForPeer'));
         }
+        refreshWebRTCStatus();
     } catch (error) {
         console.error('WebRTC room host error:', error);
         setWebrtcStatus('webrtc-room-status', describeWebrtcRoomError(error, webrtcT('webrtcRoomFailed')));
+        refreshWebRTCStatus();
     }
 }
 function resetWebrtcHostUI() {
@@ -1004,10 +1104,13 @@ async function handleWebRTCJoinRoom() {
     }
     try {
         setWebrtcStatus('webrtc-join-room-status', webrtcT('webrtcJoiningRoom'));
+        applyWebRTCStatus('joining');
         await webRTCSyncInstance.joinRoom(code);
+        refreshWebRTCStatus();
     } catch (error) {
         console.error('WebRTC room join error:', error);
         setWebrtcStatus('webrtc-join-room-status', describeWebrtcRoomError(error, webrtcT('webrtcJoinRoomFailed')));
+        refreshWebRTCStatus();
     }
 }
 function copyTextToClipboard(text) {
@@ -1091,12 +1194,39 @@ function getGameDataForExport(includeSettings) {
         isEndlessMode: window.gameState.isEndlessMode,
         gameOver: window.gameState.gameOver,
         gameWon: window.gameState.gameWon,
+        history: getHistoryForSync(),
         timestamp: new Date().toISOString()
     };
     if (includeSettings && window.SettingStore) {
         data.settings = window.SettingStore.getAll();
     }
     return data;
+}
+function getHistoryForSync() {
+    if (!Array.isArray(window.gameState.history)) {
+        return [];
+    }
+    return window.gameState.history.map(entry => ({
+        grid: entry.grid,
+        score: entry.score
+    }));
+}
+function getHistoryFromSync(history, gridRows, gridCols) {
+    if (!Array.isArray(history)) {
+        return [];
+    }
+    const result = [];
+    history.forEach(entry => {
+        if (!entry || !Array.isArray(entry.grid) || entry.grid.length !== gridRows) {
+            return;
+        }
+        if (entry.grid.some(row => !Array.isArray(row) || row.length !== gridCols)) {
+            return;
+        }
+        const score = Number(entry.score);
+        result.push({ grid: entry.grid, score: Number.isFinite(score) ? score : 0 });
+    });
+    return result;
 }
 function applyImportedData(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.grid) || data.grid.length === 0) {
@@ -1117,7 +1247,7 @@ function applyImportedData(data) {
     window.gameState.isEndlessMode = !!data.isEndlessMode;
     window.gameState.gameOver = !!data.gameOver;
     window.gameState.gameWon = !!data.gameWon;
-    window.gameState.history = [];
+    window.gameState.history = getHistoryFromSync(data.history, gridRows, gridCols);
     if (typeof saveGameState === 'function') {
         saveGameState();
     }
@@ -1295,6 +1425,7 @@ window.webrtcSync = {
     registerAutoPlay: registerWebRTCAutoPlay,
     isHost: isWebRTCHost,
     isLiveSyncEnabled: isWebRTCLiveSyncEnabled,
+    refreshStatus: refreshWebRTCStatus,
     domTemplates: webRTCSyncDomTemplates,
     selfParts: ['syncIndicator'],
     isDomReady: function () {

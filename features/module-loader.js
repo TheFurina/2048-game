@@ -1,4 +1,4 @@
-const moduleLoaderVersion = '4.4';
+const moduleLoaderVersion = '4.5';
 window.moduleLoaderVersion = moduleLoaderVersion;
 (function () {
     'use strict';
@@ -21,6 +21,31 @@ window.moduleLoaderVersion = moduleLoaderVersion;
     let manifestEntries = null;
     let manifestBaseUrl = '';
     const onDemandPromises = {};
+    let pendingPhasePromise = null;
+    const pendingPhaseNames = {};
+    let coreSettled = false;
+    let coreReadyOk = false;
+    let coreReadyResolve = null;
+    let coreReadyReject = null;
+    const coreReadyPromise = new Promise(function (resolve, reject) {
+        coreReadyResolve = resolve;
+        coreReadyReject = reject;
+    });
+    coreReadyPromise.catch(function () {});
+    function settleCoreReady(error) {
+        if (coreSettled) return;
+        coreSettled = true;
+        coreReadyOk = !error;
+        try { window.__coreModulesReady = coreReadyOk; } catch (e) {}
+        if (error) coreReadyReject(error);
+        else coreReadyResolve();
+    }
+    function getCoreReady() {
+        return coreReadyPromise;
+    }
+    function isCoreReady() {
+        return coreSettled && coreReadyOk;
+    }
     function setCurrent(name) {
         currentLoading = name;
         try { window.__moduleLoaderCurrent = name; } catch (e) {}
@@ -219,6 +244,7 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 displayName: null,
                 i18n: [],
                 deferred: false,
+                core: false,
                 loadOn: []
             };
         }
@@ -252,6 +278,7 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                 settingsSection: entry.settingsSection || null,
                 i18n: normalizeI18n(entry.i18n),
                 deferred: entry.deferred === true,
+                core: entry.core === true,
                 loadOn: Array.isArray(entry.loadOn) ? entry.loadOn.filter(function (trigger) {
                     return trigger && typeof trigger.anchor === 'string' && trigger.anchor && typeof trigger.event === 'string' && trigger.event;
                 }).map(function (trigger) {
@@ -843,6 +870,8 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         for (const k in domRegistry) delete domRegistry[k];
         for (const k in styleFailures) delete styleFailures[k];
         for (const k in onDemandPromises) delete onDemandPromises[k];
+        for (const k in pendingPhaseNames) delete pendingPhaseNames[k];
+        pendingPhasePromise = null;
         lastResult = null;
         manifestValidation = null;
     }
@@ -1157,6 +1186,14 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         if (mod && mod.status === 'failed') {
             return Promise.reject(new Error('[ModuleLoader] Module "' + name + '" failed to load previously'));
         }
+        if (pendingPhasePromise && pendingPhaseNames[name] === true && (!mod || mod.status !== 'success')) {
+            const phase = pendingPhasePromise;
+            return phase.then(function () {
+                return loadOnDemand(name, force);
+            }, function () {
+                return loadOnDemand(name, force);
+            });
+        }
         setCurrent(name);
         const depPromises = (entry.dependsOn || []).map(function (dep) {
             return loadOnDemand(dep);
@@ -1266,23 +1303,59 @@ window.moduleLoaderVersion = moduleLoaderVersion;
                     window.dispatchEvent(new CustomEvent('module:manifest-loaded', { detail: { entries: getManifestEntries() } }));
                 } catch (e) {}
                 const activeEntries = entries.filter(function (e) { return !e.deferred && !isEntryDisabled(e); });
-                return loadEntries(activeEntries, baseUrl).then(function () {
+                const coreEntries = activeEntries.filter(function (e) { return e.core === true; });
+                const restEntries = activeEntries.filter(function (e) { return e.core !== true; });
+                const backgroundEntries = entries.filter(function (e) {
+                    return e.deferred && e.loadOn.length === 0 && !isEntryDisabled(e);
+                });
+                return loadEntries(coreEntries, baseUrl).then(function () {
                     return loadDisabledPluginI18n(entries, baseUrl);
                 }).then(function () {
                     return waitForDomReady();
                 }).then(function () {
                     setupLazyLoadTriggers(entries);
-                    return injectDomPhase(activeEntries);
+                    return injectDomPhase(coreEntries);
                 }).then(function () {
-                    return initPhase(activeEntries);
+                    return initPhase(coreEntries);
                 }).then(function () {
-                    return finalize(activeEntries, manifest);
+                    const coreFailures = Object.keys(failures).filter(function (k) { return failures[k].required; });
+                    if (coreFailures.length > 0) {
+                        const error = new Error('[ModuleLoader] Required modules failed: ' + coreFailures.join(', '));
+                        error.failures = getRequiredFailures();
+                        settleCoreReady(error);
+                        return finalize(activeEntries, manifest);
+                    }
+                    settleCoreReady(null);
+                    restEntries.concat(backgroundEntries).forEach(function (e) {
+                        pendingPhaseNames[e.name] = true;
+                    });
+                    const phase = loadEntries(restEntries, baseUrl).then(function () {
+                        return injectDomPhase(restEntries);
+                    }).then(function () {
+                        return initPhase(restEntries);
+                    }).then(function () {
+                        return loadEntries(backgroundEntries, baseUrl);
+                    }).then(function () {
+                        return injectDomPhase(backgroundEntries);
+                    }).then(function () {
+                        return initPhase(backgroundEntries);
+                    }).then(function () {
+                        return finalize(activeEntries, manifest);
+                    });
+                    const releasePhase = function () {
+                        pendingPhasePromise = null;
+                        for (const k in pendingPhaseNames) delete pendingPhaseNames[k];
+                    };
+                    pendingPhasePromise = phase;
+                    phase.then(releasePhase, releasePhase);
+                    return phase;
                 });
             });
         }).catch(function (err) {
             setCurrent(null);
             loadAllSettled = true;
             try { window.__moduleLoadAllSettled = true; } catch (e) {}
+            settleCoreReady(err);
             if (!lastResult) {
                 lastResult = {
                     success: false,
@@ -1329,6 +1402,8 @@ window.moduleLoaderVersion = moduleLoaderVersion;
         getStyleFailures: getStyleFailures,
         getResult: getResult,
         isLoadAllSettled: isLoadAllSettled,
+        getCoreReady: getCoreReady,
+        isCoreReady: isCoreReady,
         loadAll: loadAll,
         getModuleInfo: getModuleInfo,
         getInjectedModules: getInjectedModules,

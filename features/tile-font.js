@@ -1,11 +1,11 @@
-const tileFontVersion = '1.1';
+const tileFontVersion = '1.2';
 window.tileFontVersion = tileFontVersion;
 if (window.i18n && typeof window.i18n.registerModule === 'function') {
     window.i18n.registerModule('tileFont');
 }
 const tileFontDomTemplates = {
     '#settings-module-appearance': `
-        <div class="tile-font-setting settings-select-row flex flex-wrap items-center justify-between gap-2 mt-2 mb-2 px-2">
+        <div class="tile-font-setting flex flex-wrap items-center justify-between gap-2 mt-2 mb-2 px-2">
             <div class="flex items-center gap-2">
                 <label for="tile-font-select" class="text-gray-700 dark:text-dark-muted" data-i18n="tileFont"></label>
                 <span id="tile-font-status" class="text-xs text-gray-500 dark:text-dark-muted leading-tight" role="status" aria-live="polite"></span>
@@ -129,14 +129,9 @@ function syncTileFontSelect() {
     const select = document.getElementById('tile-font-select');
     if (!select) return;
     select.value = tileFontCurrent;
-    const wrapper = select.parentElement ? select.parentElement.querySelector('.custom-select') : null;
-    if (!wrapper) return;
-    const display = wrapper.querySelector('.select-selected span');
-    wrapper.querySelectorAll('.select-item').forEach(function (item) {
-        const selected = item.getAttribute('data-value') === tileFontCurrent;
-        item.classList.toggle('selected', selected);
-        if (selected && display) display.innerHTML = item.innerHTML;
-    });
+    if (window.customSelect && typeof window.customSelect.refreshByNative === 'function') {
+        window.customSelect.refreshByNative(select);
+    }
 }
 function switchTileFont(value, persist) {
     const option = findTileFontOption(value) || findTileFontOption(TILE_FONT_DEFAULT);
