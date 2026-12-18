@@ -294,7 +294,7 @@
 
 ## 插件系统
 
-项目提供第三方插件机制：插件以独立模块运行，可向设置页添加自己的分区与设置项，并监听游戏与模块事件。插件有两种形态：
+插件系统为 **v3.5.0** 版本新增的功能：第三方插件以独立模块运行，可向设置页添加自己的分区与设置项，并监听游戏与模块事件。插件有两种形态：
 
 - **目录插件**：放在 `plugins/` 目录，并在 `plugins/manifest.js` 中声明
 - **单文件插件**：在「设置 → 插件 → 管理插件」中直接导入一个 `.js` 文件，无需修改任何源码或清单
@@ -568,6 +568,7 @@ window.__installedPluginDefinition = {
 - 单文件插件不能修改加载清单；需要多文件与清单声明时使用目录插件
 - 插件发起的网络请求受浏览器 CORS 限制
 - 直接修改 `gameState.grid` 不会自动重绘棋盘，应优先调用 `move()` / `initGame()`；改完状态记得 `saveGameState()`
+- 修改后调用 `renderAllTiles()` 即可全量重绘（含补建新增格子的 DOM）
 - 修改 `config` 只影响之后的生成与计分，不会重算当前棋盘，且不会自动持久化
 - 禁用或卸载后必须停止所有副作用（定时器、观察者、全局事件监听）
 
@@ -767,6 +768,46 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 
 延迟加载的内置模块先 `loadOnDemand` 再使用，并用 `if (window.xxx)` 守卫。
 
+**调用 AI（`window.GameAPI.ai`）**
+
+无需关心 `aiRequest` 是否已经加载，接口会按需加载并复用设置页中的 API 地址、密钥和模型：
+
+```js
+var ai = window.GameAPI.ai;
+
+ai.getStatus();
+
+ai.ask('用一句话说明当前棋局应该优先防守哪里', {
+    system: '你是 2048 游戏助手，回答不超过 50 字。',
+    temperature: 0.3,
+    maxTokens: 200,
+    timeout: 30000
+}).then(function (result) {
+    if (!result.success) {
+        console.warn('AI 调用失败', result.error, result.message);
+        return;
+    }
+    console.log(result.content);
+});
+
+ai.chat([
+    { role: 'system', content: '只输出 JSON。' },
+    { role: 'user', content: '给出下一步建议。' }
+], {
+    json: true,
+    signal: controller.signal
+});
+```
+
+- `ai.ask(prompt, options)`：单轮提问；`options.messages` 可携带历史消息，`system` 可附加系统提示
+- `ai.chat(messages, options)`：直接传入 `{ role, content }[]`，支持 `system` / `user` / `assistant`
+- `options` 还支持 `temperature`、`maxTokens`、`topP`、`presencePenalty`、`frequencyPenalty`、`responseFormat`、`json`、`timeout`、`signal`
+- 返回 `{ success, content, message, data, usage, model, finishReason }`；失败时为 `{ success: false, error, message?, status? }`，`error` 是 i18n key（如 `aiApiNetworkError`、`aiApiRequestFailed`、`aiApiKeyEmpty`）
+- `ai.getStatus()` 同步返回 `{ loaded, configured, errors, model, baseUrl, hasApiKey }`；`ai.ready()` 返回 Promise，可提前预加载
+- `ai.analyze({ bestMoveOnly })` 复用内置棋局分析，返回 `{ success, analysis, bestMove, rawAnalysis }`；需要 `aiAnalysis` 模块
+- `window.GameAPI.getGameState()` 可读取当前棋盘快照：`grid` 为数字矩阵（空格为 `0`），另含分数、难度、模式与结束状态
+- 不要把密钥写进插件；统一使用用户在「设置 → AI 辅助」中配置的信息
+
 **与设置页风格保持一致**
 
 ```html
@@ -780,7 +821,7 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 - 文本色：`text-gray-700 dark:text-dark-muted`；辅助说明：`text-xs text-gray-500 dark:text-dark-muted`
 - 输入框：`bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md`
 - 主按钮：`bg-primary hover:bg-primary/90 text-white rounded-md`；次要按钮：`bg-gray-300 dark:bg-gray-700`
-- 下拉框优先用原生 `<select>`；若复用页面已有的 `.custom-select` 结构，插入后需调用 `window.customSelect.init()` 绑定事件并同步选中项
+- 下拉框优先用原生 `<select>`；若复用页面已有的 `.custom-select` 结构，插入后需调用 `window.customSelect.init()` 绑定事件，并通过 `window.customSelect.refresh(customSelect)` 或 `window.customSelect.refreshByNative(nativeSelect)` 同步选中项
 - 需要分隔线时给元素加 `data-divider="none"` 可跳过自动分隔线
 
 #### 多语言
@@ -1036,7 +1077,7 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 
 | 字段 | 说明 |
 |------|------|
-| `grid` | 二维数组，元素为方块数值，`0` 表示空 |
+| `grid` | 二维数组。空格为 `null`（不是 `0`），非空格为 `{ value: number, id?: number }` 对象，`id` 用于 DOM 对齐，手动写入时保留 `id` 或交由 `renderTile` 分配。 |
 | `gridSize` / `gridRows` / `gridCols` | 网格尺寸（正方形时三者一致） |
 | `score` / `bestScore` | 当前分数 / 最高分 |
 | `gameOver` / `gameWon` / `isPaused` / `isEndlessMode` | 结束、胜利、暂停、无尽模式标记 |
@@ -1066,7 +1107,7 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
 | 对象 | 常用成员 |
 |------|---------|
 | `window.customTheme` | `setupThemeCustomizer` / `loadCustomTheme` / `resetCustomTheme` / `activate` / `clearApplied` / `resetAll` / `updatePaletteRow` |
-| `window.customSelect` | `init` / `refresh` / `closeAll` / `close` / `expand` / `collapse` / `fallbackToNative` |
+| `window.customSelect` | `init` / `refresh` / `refreshByNative` / `closeAll` / `close` / `expand` / `collapse` / `fallbackToNative` |
 | `window.soundEffects` | `play(scene)` / `sync` / `reset`，`scene` 为 `move` / `merge` / `win` / `loss` |
 | `window.tileFont` | `sync` / `reset` |
 | `window.keybindings` | `resolveAction` / `render` / `reset` / `isCapturing` |
@@ -1182,14 +1223,14 @@ window.ModuleLoader.loadOnDemand('dataTransfer').then(function () {
     ├── manifest.js             # 模块清单（声明模块、依赖、DOM 挂载与样式）
     ├── module-loader.js        # 模块加载器（按需加载、依赖校验、DOM 注入、失败降级）
     ├── module-bridge.js        # 加载器桥接与模块就绪状态
-    ├── custom-theme-boot.js    # 首屏主题预应用（避免主题闪烁）
+    ├── custom-theme-boot.js    # 首屏主题与加载屏主题预应用（避免主题闪烁，提供共用颜色工具）
     ├── pwa.js                  # PWA 清单切换与 Service Worker 注册
     ├── i18n.js                 # 国际化多语言支持（zh / en / ja）
     ├── tile-font.js            # 滑块字体切换、按需加载与失败回退
     ├── sound-effects.js        # 声音合成、音量、分项开关与自定义音频
     ├── custom-page-title.js    # 自定义网页标题（占位符替换）
-    ├── custom-select.js        # 自定义下拉选择器组件
-    ├── custom-theme.js         # 自定义主题颜色、主题导入/导出
+    ├── custom-select.js        # 自定义下拉选择器组件与控件行响应式自动标记
+    ├── custom-theme.js         # 自定义主题颜色、实时预览、主题导入/导出
     ├── data-transfer.js        # 数据导入/导出（Base64 / Base91 / 链接 / 文件）
     ├── fullscreen-mode.js      # 全屏模式切换
     ├── keybindings.js          # 快捷键设置弹窗与入口（DOM 模板）

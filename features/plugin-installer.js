@@ -1,7 +1,16 @@
-const pluginInstallerVersion = '1.1';
+const pluginInstallerVersion = '1.2';
 window.pluginInstallerVersion = pluginInstallerVersion;
 const PLUGIN_INSTALLER_TOOLS_ID = 'plugin-install-tools';
 const PLUGIN_DROP_OVERLAY_ID = 'plugin-drop-overlay';
+const PLUGIN_INSTALLER_POPUP_ID = 'plugin-installer-popup';
+const PLUGIN_INSTALLER_POPUP_KINDS = {
+    pending: { icon: 'fa-solid fa-spinner fa-spin', tone: 'text-primary dark:text-dark-primary' },
+    success: { icon: 'fa-solid fa-circle-check', tone: 'text-green-600 dark:text-green-400' },
+    error: { icon: 'fa-solid fa-triangle-exclamation', tone: 'text-red-500 dark:text-red-400' }
+};
+let pluginInstallerPopupTimer = null;
+let pluginInstallerPopupHideTimer = null;
+let pluginInstallerPopupPulseTimer = null;
 const pluginInstallerToolsHtml = `
     <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs text-gray-500 dark:text-dark-muted" data-i18n="pluginInstallHint"></span>
@@ -162,6 +171,88 @@ function setInstallerStatus(key, params) {
     if (!status) return;
     status.textContent = key && window.i18n ? window.i18n.t(key, params || {}) : '';
 }
+function ensureInstallerPopup() {
+    let popup = document.getElementById(PLUGIN_INSTALLER_POPUP_ID);
+    if (popup) return popup;
+    popup = document.createElement('div');
+    popup.id = PLUGIN_INSTALLER_POPUP_ID;
+    popup.className = 'fixed left-1/2 top-8 -translate-x-1/2 z-[60] hidden max-w-[92vw]';
+    popup.setAttribute('role', 'status');
+    popup.setAttribute('aria-live', 'polite');
+    popup.innerHTML = '<div data-installer-popup-card class="flex items-center gap-3 rounded-lg bg-white dark:bg-dark-surface px-5 py-3 shadow-xl border border-gray-200 dark:border-gray-700 transition-all duration-200 ease-out opacity-0 -translate-y-3 scale-95">'
+        + '<i data-installer-popup-icon class="fa-solid fa-spinner fa-spin text-primary dark:text-dark-primary transition-transform duration-150"></i>'
+        + '<span data-installer-popup-text class="text-sm font-medium text-gray-800 dark:text-dark-text"></span>'
+        + '<button type="button" data-installer-popup-close class="ml-1 text-gray-400 hover:text-gray-600 dark:text-dark-muted dark:hover:text-dark-text focus:outline-none hidden"><i class="fa-solid fa-times"></i></button>'
+        + '</div>';
+    popup.querySelector('[data-installer-popup-close]').addEventListener('click', hideInstallerPopup);
+    document.body.appendChild(popup);
+    return popup;
+}
+function showInstallerPopup(kind, key, params, autoHide) {
+    if (!document.body) return;
+    const popup = ensureInstallerPopup();
+    const card = popup.querySelector('[data-installer-popup-card]');
+    const meta = PLUGIN_INSTALLER_POPUP_KINDS[kind] || PLUGIN_INSTALLER_POPUP_KINDS.pending;
+    const icon = popup.querySelector('[data-installer-popup-icon]');
+    const text = popup.querySelector('[data-installer-popup-text]');
+    const close = popup.querySelector('[data-installer-popup-close]');
+    if (pluginInstallerPopupHideTimer) {
+        clearTimeout(pluginInstallerPopupHideTimer);
+        pluginInstallerPopupHideTimer = null;
+    }
+    if (icon) {
+        icon.className = meta.icon + ' ' + meta.tone + ' transition-transform duration-150 scale-125';
+        if (pluginInstallerPopupPulseTimer) clearTimeout(pluginInstallerPopupPulseTimer);
+        pluginInstallerPopupPulseTimer = setTimeout(function () {
+            pluginInstallerPopupPulseTimer = null;
+            icon.classList.remove('scale-125');
+        }, 160);
+    }
+    if (text) text.textContent = key && window.i18n ? window.i18n.t(key, params || {}) : (key || '');
+    if (close) close.classList.toggle('hidden', kind === 'pending');
+    const wasHidden = popup.classList.contains('hidden');
+    popup.classList.remove('hidden');
+    if (card) {
+        if (wasHidden) {
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    card.classList.remove('opacity-0', '-translate-y-3', 'scale-95');
+                });
+            });
+        } else {
+            card.classList.remove('opacity-0', '-translate-y-3', 'scale-95');
+        }
+    }
+    if (pluginInstallerPopupTimer) {
+        clearTimeout(pluginInstallerPopupTimer);
+        pluginInstallerPopupTimer = null;
+    }
+    if (autoHide) {
+        pluginInstallerPopupTimer = setTimeout(function () {
+            pluginInstallerPopupTimer = null;
+            hideInstallerPopup();
+        }, autoHide);
+    }
+}
+function hideInstallerPopup() {
+    if (pluginInstallerPopupTimer) {
+        clearTimeout(pluginInstallerPopupTimer);
+        pluginInstallerPopupTimer = null;
+    }
+    const popup = document.getElementById(PLUGIN_INSTALLER_POPUP_ID);
+    if (!popup || popup.classList.contains('hidden')) return;
+    const card = popup.querySelector('[data-installer-popup-card]');
+    if (card) card.classList.add('opacity-0', '-translate-y-3', 'scale-95');
+    if (pluginInstallerPopupHideTimer) clearTimeout(pluginInstallerPopupHideTimer);
+    pluginInstallerPopupHideTimer = setTimeout(function () {
+        pluginInstallerPopupHideTimer = null;
+        popup.classList.add('hidden');
+    }, 220);
+}
+function reportInstallerError(key, params) {
+    setInstallerStatus(key, params);
+    showInstallerPopup('error', key, params, 2600);
+}
 function refreshInstallerDividers() {
     if (window.settingsDividers && typeof window.settingsDividers.refresh === 'function') {
         window.settingsDividers.refresh();
@@ -186,25 +277,29 @@ function enqueuePluginOperation(operation) {
     return run;
 }
 function installPluginSource(source) {
+    showInstallerPopup('pending', 'pluginInstalling');
     return enqueuePluginOperation(function () {
         return installPluginSourceNow(source);
     });
 }
 function installPluginSourceNow(source) {
     const text = String(source || '').trim();
-    if (!text) return Promise.reject(new Error('empty plugin source'));
+    if (!text) {
+        reportInstallerError('pluginInstallInvalid');
+        return Promise.reject(new Error('empty plugin source'));
+    }
     window.__installedPluginDefinition = null;
     try {
         (new Function(text))();
     } catch (error) {
         window.__installedPluginDefinition = null;
-        setInstallerStatus('pluginInstallInvalid');
+        reportInstallerError('pluginInstallInvalid');
         return Promise.reject(error);
     }
     const definition = normalizePluginDefinition(window.__installedPluginDefinition);
     window.__installedPluginDefinition = null;
     if (!definition) {
-        setInstallerStatus('pluginInstallInvalid');
+        reportInstallerError('pluginInstallInvalid');
         return Promise.reject(new Error('invalid plugin definition'));
     }
     const registered = isPluginRegistered(definition.name);
@@ -213,7 +308,7 @@ function installPluginSourceNow(source) {
         return record.name === definition.name;
     })[0];
     if (registered && !existingRecord) {
-        setInstallerStatus('pluginInstallDuplicate');
+        reportInstallerError('pluginInstallDuplicate');
         return Promise.reject(new Error('duplicate'));
     }
     if (existingRecord) {
@@ -224,6 +319,7 @@ function installPluginSourceNow(source) {
             : 'Update ' + label + ' to v' + definition.version + '?';
         if (!window.confirm(confirmText)) {
             setInstallerStatus('');
+            hideInstallerPopup();
             return Promise.reject(new Error('cancelled'));
         }
     }
@@ -243,7 +339,10 @@ function installPluginSourceNow(source) {
             css: definition.css
         }
     });
-    return writeInstalledPluginRecords(records).then(function () {
+    return writeInstalledPluginRecords(records).catch(function (error) {
+        hideInstallerPopup();
+        throw error;
+    }).then(function () {
         let detached = null;
         if (existingRecord && registered) {
             detached = detachInstalledPlugin(definition.name, existingRecord);
@@ -266,8 +365,10 @@ function installPluginSourceNow(source) {
         if (wasDisabled) setSettingsSectionVisible(newSectionId, false);
         if (existingRecord) {
             setInstallerStatus('pluginUpdateSuccess', { name: definition.displayName || definition.name, version: definition.version });
+            showInstallerPopup('success', 'pluginUpdateSuccess', { name: definition.displayName || definition.name, version: definition.version }, 2000);
         } else {
             setInstallerStatus('pluginInstallSuccess', { name: definition.displayName || definition.name });
+            showInstallerPopup('success', 'pluginInstallSuccess', { name: definition.displayName || definition.name }, 2000);
         }
         refreshInstallerDividers();
         return definition.name;
@@ -354,7 +455,7 @@ function handleInstallInputChange(event) {
         input.value = '';
     };
     reader.onerror = function () {
-        setInstallerStatus('pluginInstallInvalid');
+        reportInstallerError('pluginInstallInvalid');
         input.value = '';
     };
     reader.readAsText(file);
@@ -408,7 +509,7 @@ function readFileAsText(file) {
 function installDroppedFiles(files) {
     const plugins = files.filter(isPluginFile);
     if (!plugins.length) {
-        setInstallerStatus('pluginDropInvalidType');
+        reportInstallerError('pluginDropInvalidType');
         return Promise.resolve();
     }
     return plugins.reduce(function (promise, file) {
