@@ -1,5 +1,4 @@
 const customSelectVersion = '1.8';
-const customSelectVersion = '1.8';
 window.customSelectVersion = customSelectVersion;
 window.customSelectModuleLoaded = true;
 function collapseSelectItems(items) {
