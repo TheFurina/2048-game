@@ -473,7 +473,7 @@ body.modal-scroll-lock {
     @media (max-width: 480px) {
         .responsive-row {
             flex-wrap: wrap;
-            gap: 0.5rem;
+            row-gap: 0.5rem;
         }
         .responsive-row .custom-select {
             max-width: none !important;

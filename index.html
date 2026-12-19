@@ -1258,7 +1258,12 @@
             toggleIcon: document.getElementById('toggle-icon'),
             toggleText: document.getElementById('toggle-text')
         };
+        function isSearchEngineCrawler() {
+            const ua = navigator.userAgent || '';
+            return /googlebot|google-inspectiontool|adsbot|bingbot|slurp|duckduckbot|baiduspider|yandexbot|sogou|exabot|facebot|ia_archiver|applebot|petalbot|semrushbot|ahrefsbot|mj12bot|dotbot|bingpreview|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|crawler|spider/i.test(ua);
+        }
         function updateDocumentTitle() {
+            if (isSearchEngineCrawler()) return;
             const pageTitle = i18n.t('pageTitle');
             const mode = gameState.isEndlessMode ? i18n.t('endlessMode') : i18n.t('newGame');
             const difficulty = i18n.t(gameState.difficulty);
