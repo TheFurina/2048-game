@@ -1,4 +1,5 @@
 const customSelectVersion = '1.8';
+const customSelectVersion = '1.8';
 window.customSelectVersion = customSelectVersion;
 window.customSelectModuleLoaded = true;
 function collapseSelectItems(items) {
@@ -206,6 +207,7 @@ function observeDynamicSelects() {
             mutation.addedNodes.forEach(function (node) {
                 if (!node || node.nodeType !== 1) return;
                 markResponsiveRows(node);
+                markResponsiveRows(node);
                 if (node.classList && node.classList.contains('custom-select')) prepareSelectKeyboard(node);
                 if (node.querySelectorAll) node.querySelectorAll('.custom-select').forEach(prepareSelectKeyboard);
             });
@@ -320,7 +322,16 @@ function refreshCustomSelectByNative(nativeSelect) {
     refreshCustomSelect(wrapper);
     return true;
 }
+function refreshCustomSelectByNative(nativeSelect) {
+    if (!nativeSelect) return false;
+    const parent = nativeSelect.parentElement;
+    const wrapper = parent ? parent.querySelector('.custom-select') : null;
+    if (!wrapper) return false;
+    refreshCustomSelect(wrapper);
+    return true;
+}
 function initCustomSelects() {
+    markResponsiveRows(document);
     markResponsiveRows(document);
     const customSelects = document.querySelectorAll('.custom-select');
     customSelects.forEach(customSelect => {
@@ -376,6 +387,7 @@ window.customSelect = {
     version: customSelectVersion,
     init: initCustomSelects,
     refresh: refreshCustomSelect,
+    refreshByNative: refreshCustomSelectByNative,
     refreshByNative: refreshCustomSelectByNative,
     fallbackToNative: fallbackUnusableSelects,
     domMode: 'none',
