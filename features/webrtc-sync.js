@@ -1016,14 +1016,10 @@ function setupWebRTCUI() {
         });
     }
     if (webrtcHostBack) {
-        webrtcHostBack.addEventListener('click', () => {
-            showWebRTCModal('select');
-        });
+        webrtcHostBack.addEventListener('click', handleWebRTCManualDisconnect);
     }
     if (webrtcJoinBack) {
-        webrtcJoinBack.addEventListener('click', () => {
-            showWebRTCModal('select');
-        });
+        webrtcJoinBack.addEventListener('click', handleWebRTCManualDisconnect);
     }
     if (webrtcConnectedBack) {
         webrtcConnectedBack.addEventListener('click', () => {

@@ -163,6 +163,20 @@ function prepareSelectKeyboard(customSelect) {
         reset();
     });
 }
+function isResponsiveControl(element) {
+    if (!element || !element.matches) return false;
+    if (element.matches('.custom-select, select, textarea')) return true;
+    if (!element.matches('input')) return false;
+    const type = (element.getAttribute('type') || 'text').toLowerCase();
+    return ['checkbox', 'radio', 'range', 'color', 'hidden', 'button', 'submit', 'reset', 'file', 'image'].indexOf(type) === -1;
+}
+function isResponsiveRowLabel(element, control) {
+    if (!element || element === control) return false;
+    if (element.matches('.custom-select, select, textarea, input, button')) return false;
+    if (element.matches('label')) return element.textContent.trim().length > 0;
+    if (element.querySelector && element.querySelector('select, textarea, input, .custom-select, button')) return false;
+    return element.textContent.trim().length >= 2;
+}
 function markResponsiveRows(root) {
     const scope = root && root.querySelectorAll ? root : document;
     const candidates = [];
@@ -173,16 +187,14 @@ function markResponsiveRows(root) {
     candidates.forEach(function (row) {
         if (!row.classList.contains('flex') || row.classList.contains('flex-col') || row.classList.contains('inline-flex')) return;
         if (row.classList.contains('modal-header') || row.closest('.modal-header') || row.closest('.custom-select')) return;
+        if (row.parentElement && row.parentElement.closest('.responsive-row')) return;
         const children = Array.prototype.slice.call(row.children);
-        const hasControl = children.some(function (child) {
-            return child.matches('select, input, textarea, button, .custom-select, label');
+        const control = children.find(isResponsiveControl);
+        if (!control) return;
+        const hasLabel = children.some(function (child) {
+            return isResponsiveRowLabel(child, control);
         });
-        if (!hasControl) return;
-        const hasText = children.some(function (child) {
-            if (child.matches('.custom-select')) return false;
-            return child.textContent.trim().length > 0;
-        });
-        if (!hasText) return;
+        if (!hasLabel) return;
         row.classList.add('responsive-row');
     });
 }
@@ -193,6 +205,7 @@ function observeDynamicSelects() {
         mutations.forEach(function (mutation) {
             mutation.addedNodes.forEach(function (node) {
                 if (!node || node.nodeType !== 1) return;
+                markResponsiveRows(node);
                 markResponsiveRows(node);
                 if (node.classList && node.classList.contains('custom-select')) prepareSelectKeyboard(node);
                 if (node.querySelectorAll) node.querySelectorAll('.custom-select').forEach(prepareSelectKeyboard);
@@ -308,7 +321,16 @@ function refreshCustomSelectByNative(nativeSelect) {
     refreshCustomSelect(wrapper);
     return true;
 }
+function refreshCustomSelectByNative(nativeSelect) {
+    if (!nativeSelect) return false;
+    const parent = nativeSelect.parentElement;
+    const wrapper = parent ? parent.querySelector('.custom-select') : null;
+    if (!wrapper) return false;
+    refreshCustomSelect(wrapper);
+    return true;
+}
 function initCustomSelects() {
+    markResponsiveRows(document);
     markResponsiveRows(document);
     const customSelects = document.querySelectorAll('.custom-select');
     customSelects.forEach(customSelect => {
@@ -364,6 +386,7 @@ window.customSelect = {
     version: customSelectVersion,
     init: initCustomSelects,
     refresh: refreshCustomSelect,
+    refreshByNative: refreshCustomSelectByNative,
     refreshByNative: refreshCustomSelectByNative,
     fallbackToNative: fallbackUnusableSelects,
     domMode: 'none',
