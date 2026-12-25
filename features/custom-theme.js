@@ -353,13 +353,58 @@ function loadThemePalette(palette) {
 }
 function generateThemeCSS(values, selector = 'body.bg-bg') {
     const config = getThemeFieldConfig();
+    const primaryOpacity = parseInt(values.primaryColorOpacity, 10);
+    const secondaryOpacity = parseInt(values.secondaryColorOpacity, 10);
+    const gridOpacity = parseInt(values.gridColorOpacity, 10);
+    const primaryBaseOpacity = isNaN(primaryOpacity) ? 100 : primaryOpacity;
+    const secondaryBaseOpacity = isNaN(secondaryOpacity) ? 100 : secondaryOpacity;
+    const gridBaseOpacity = isNaN(gridOpacity) ? 100 : gridOpacity;
+    const primary = composeRgba(values.primaryColor, values.primaryColorOpacity);
+    const secondary = composeRgba(values.secondaryColor, values.secondaryColorOpacity);
+    const secondaryShade = ratio => composeRgba(values.secondaryColor, Math.round(secondaryBaseOpacity * ratio));
+    const modalBg = composeRgba(values.modalBgColor, values.modalBgColorOpacity);
+    const modalTextOpacity = parseInt(values.modalTextColorOpacity, 10);
+    const modalTextBase = isNaN(modalTextOpacity) ? 100 : modalTextOpacity;
+    const modalText = composeRgba(values.modalTextColor, values.modalTextColorOpacity);
+    const modalTextShade = ratio => composeRgba(values.modalTextColor, Math.round(modalTextBase * ratio));
+    const modalSelector = `${selector} [role="dialog"] > div:not(:where(#plugin-drop-overlay))`;
+    const modalDarkSelector = selector.indexOf('html.dark') === 0 ? modalSelector : `html.dark ${modalSelector}`;
     let css = `${selector} { background-color: ${values.bgColor}${opacityToHex(values.bgColorOpacity)} !important; color: ${values.secondaryColor}${opacityToHex(values.secondaryColorOpacity)} !important; }\n`;
     css += `${selector} .bg-bg { background-color: ${values.bgColor}${opacityToHex(values.bgColorOpacity)} !important; }\n`;
-    css += `${selector} .text-secondary { color: ${values.secondaryColor}${opacityToHex(values.secondaryColorOpacity)} !important; }\n`;
-    css += `${selector} .text-secondary\\/80 { color: ${values.secondaryColor}${opacityToHex(Math.round(parseInt(values.secondaryColorOpacity) * 0.8))} !important; }\n`;
+    css += `${selector} .text-secondary { color: ${secondary} !important; }\n`;
+    css += `${selector} .text-secondary\\/80 { color: ${secondaryShade(0.8)} !important; }\n`;
+    css += `${selector} .text-secondary\\/70 { color: ${secondaryShade(0.7)} !important; }\n`;
+    css += `${selector} .text-secondary\\/60 { color: ${secondaryShade(0.6)} !important; }\n`;
+    css += `${selector} .text-secondary\\/50 { color: ${secondaryShade(0.5)} !important; }\n`;
+    css += `${selector} .text-secondary\\/40 { color: ${secondaryShade(0.4)} !important; }\n`;
+    css += `${selector} .hover\\:text-secondary:hover { color: ${secondary} !important; }\n`;
+    css += `${selector} .text-primary { color: ${primary} !important; }\n`;
+    css += `${selector} .hover\\:text-primary:hover, ${selector} .hover\\:text-primary\\/80:hover { color: ${composeRgba(values.primaryColor, Math.round(primaryBaseOpacity * 0.8))} !important; }\n`;
     css += `${selector} .bg-grid { background-color: ${values.gridColor}${opacityToHex(values.gridColorOpacity)} !important; }\n`;
-    css += `${selector} .bg-primary { background-color: ${values.primaryColor}${opacityToHex(values.primaryColorOpacity)} !important; }\n`;
-    css += `${selector} .bg-secondary { background-color: ${values.secondaryColor}${opacityToHex(values.secondaryColorOpacity)} !important; }\n`;
+    css += `${selector} .game-container { background-color: ${composeRgba(values.gridColor, values.gridColorOpacity)} !important; }\n`;
+    css += `${selector} .hover\\:bg-grid\\/80:hover { background-color: ${composeRgba(values.gridColor, Math.round(gridBaseOpacity * 0.8))} !important; }\n`;
+    css += `${selector} .grid-cell { background-color: ${composeRgba(values.cellEmptyColor, values.cellEmptyColorOpacity)} !important; }\n`;
+    css += `${selector} .bg-primary { background-color: ${primary} !important; }\n`;
+    css += `${selector} .bg-secondary { background-color: ${secondary} !important; }\n`;
+    css += `${selector} .hover\\:bg-primary\\/90:hover { background-color: ${composeRgba(values.primaryColor, Math.round(primaryBaseOpacity * 0.9))} !important; }\n`;
+    css += `${selector} .hover\\:bg-secondary\\/90:hover { background-color: ${composeRgba(values.secondaryColor, Math.round(secondaryBaseOpacity * 0.9))} !important; }\n`;
+    css += `${modalSelector} { background-color: ${modalBg} !important; color: ${modalText} !important; }\n`;
+    ['.bg-white', '.bg-gray-50', '.bg-gray-100'].forEach(cls => {
+        css += `${modalSelector} ${cls} { background-color: ${modalBg} !important; }\n`;
+    });
+    ['.dark\\:bg-gray-800', '.dark\\:bg-dark-surface'].forEach(cls => {
+        css += `${modalDarkSelector} ${cls} { background-color: ${modalBg} !important; }\n`;
+    });
+    css += `${modalSelector} .text-secondary { color: ${modalText} !important; }\n`;
+    css += `${modalSelector} .text-secondary\\/80 { color: ${modalTextShade(0.8)} !important; }\n`;
+    css += `${modalSelector} .text-secondary\\/70 { color: ${modalTextShade(0.7)} !important; }\n`;
+    css += `${modalSelector} .text-secondary\\/60 { color: ${modalTextShade(0.6)} !important; }\n`;
+    css += `${modalSelector} .text-gray-900, ${modalSelector} .text-gray-800, ${modalSelector} .text-gray-700 { color: ${modalText} !important; }\n`;
+    css += `${modalSelector} .text-gray-600 { color: ${modalTextShade(0.85)} !important; }\n`;
+    css += `${modalSelector} .text-gray-500, ${modalSelector} .text-gray-400 { color: ${modalTextShade(0.75)} !important; }\n`;
+    css += `${modalDarkSelector} .dark\\:text-dark-text { color: ${modalText} !important; }\n`;
+    css += `${modalDarkSelector} .dark\\:text-dark-muted, ${modalDarkSelector} .dark\\:text-dark-muted\\/70 { color: ${modalTextShade(0.85)} !important; }\n`;
+    css += `${modalDarkSelector} .dark\\:text-white { color: ${modalText} !important; }\n`;
     tileValues.forEach(value => {
         const bgKey = `tile${value}Bg`;
         const textKey = `tile${value}Text`;
@@ -370,8 +415,11 @@ function generateThemeCSS(values, selector = 'body.bg-bg') {
     if (values.tileSuperBg && values.tileSuperText) {
         css += `${selector} .tile-super { background-color: ${values.tileSuperBg} !important; color: ${values.tileSuperText} !important; }\n`;
     }
-    css += `${selector} ::-webkit-scrollbar-track { background: ${values.bgColor}${opacityToHex(values.bgColorOpacity)} !important; }\n`;
-    css += `${selector} ::-webkit-scrollbar-thumb { background: ${values.scrollbarColor}${opacityToHex(values.scrollbarColorOpacity)} !important; }\n`;
+    const rootSelector = selector.indexOf('html.dark') === 0 ? 'html.dark' : 'html';
+    const scrollbarTrack = `${values.bgColor}${opacityToHex(values.bgColorOpacity)}`;
+    const scrollbarThumb = `${values.scrollbarColor}${opacityToHex(values.scrollbarColorOpacity)}`;
+    css += `${rootSelector}::-webkit-scrollbar-track, ${selector}::-webkit-scrollbar-track, ${selector} ::-webkit-scrollbar-track { background: ${scrollbarTrack} !important; }\n`;
+    css += `${rootSelector}::-webkit-scrollbar-thumb, ${selector}::-webkit-scrollbar-thumb, ${selector} ::-webkit-scrollbar-thumb { background: ${scrollbarThumb} !important; }\n`;
     return css;
 }
 function opacityToHex(opacity) {

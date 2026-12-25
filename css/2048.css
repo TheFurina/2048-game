@@ -526,12 +526,15 @@ body.modal-scroll-lock {
 ::-webkit-scrollbar-thumb:hover {
     background: #999999;
 }
+.dark::-webkit-scrollbar-track,
 .dark ::-webkit-scrollbar-track {
     background: #333333;
 }
+.dark::-webkit-scrollbar-thumb,
 .dark ::-webkit-scrollbar-thumb {
     background: #666666;
 }
+.dark::-webkit-scrollbar-thumb:hover,
 .dark ::-webkit-scrollbar-thumb:hover {
     background: #888888;
 }
