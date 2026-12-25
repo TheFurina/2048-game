@@ -188,7 +188,7 @@ window.moduleBridgeVersion = moduleBridgeVersion;
         var overlay = ensureLoadingOverlay();
         var label = overlay.querySelector('span');
         if (label) {
-            label.textContent = window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t('moduleLoading') : '正在加载模块...';
+            label.textContent = window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t('loading') : '加载中...';
         }
         overlay.classList.remove('hidden');
         overlay.classList.add('flex');

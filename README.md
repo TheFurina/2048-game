@@ -837,9 +837,8 @@ ai.chat([
 
 #### 数据持久化
 
-- 优先使用 `StorageSchema.read(key)` / `write(key, value)`：写入会自动附加格式版本字段，读取返回 `{ ok, data, reason }`
+- 优先使用 `StorageSchema.read(key)` / `write(key, value)`：写入直接序列化 JSON，读取返回 `{ ok, data, reason }`
 - `read` 未命中时 `ok` 为 `false`、`reason` 为 `missing`，不要直接当作空对象使用
-- 旧数据没有版本字段时返回 `legacy: true`，可据此做迁移；`reason: 'future'` 表示数据来自更高版本，不要强行覆盖
 - 存储 key 用 `2048-plugin-<name>` 前缀，避免与游戏设置（`2048-setting-*`）和插件安装记录（`2048-installed-plugins`，IndexedDB 不可用时的回退）混淆
 - 只存可 JSON 序列化的数据（不存函数、DOM、循环引用）；`localStorage` 容量有限，大对象应自行裁剪
 - 不要整表清空 `localStorage`，也不要覆盖其他 key
@@ -1044,10 +1043,9 @@ ai.chat([
 
 | API | 说明 |
 |-----|------|
-| `StorageSchema.read(key)` | 返回 `{ ok, data, reason }`；`reason` 可能为 `missing`、`empty`、`parse`、`shape`、`version`、`future`、`unavailable`；旧数据无版本字段时返回 `legacy: true` |
-| `StorageSchema.write(key, value)` | 对对象写入 `JSON.stringify` 并附加格式版本字段（数组等非对象值原样写入） |
-| `StorageSchema.FORMAT_VERSION` / `VERSION_FIELD` | 当前格式版本与版本字段名 |
-| `StorageSchema.notifySaveCorrupted(reason, version)` | 弹出存档损坏提示 |
+| `StorageSchema.read(key)` | 返回 `{ ok, data, reason }`；`reason` 可能为 `missing`、`empty`、`parse`、`shape`、`unavailable` |
+| `StorageSchema.write(key, value)` | 对值执行 `JSON.stringify` 后写入 |
+| `StorageSchema.notifySaveCorrupted()` | 弹出存档损坏提示 |
 | `SettingStore.get(key)` / `set(key, value)` | 读写单个游戏设置；键名需带 `2048-setting-` 前缀，旧键名（如 `2048-theme`）会自动映射，值按字符串原样存储 |
 | `SettingStore.getAll()` / `keys()` | 读取全部设置键值（键为完整存储键） |
 | `SettingStore.remove(key)` / `removeAll()` | 删除单个或全部设置 |

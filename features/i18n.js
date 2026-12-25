@@ -21,7 +21,6 @@ function buildTileKeys(lang) {
 const translations = {
     zh: {
         ...buildTileKeys('zh'),
-        gameTitle: '2048',
         pageTitle: '2048 游戏',
         customPageTitle: '网页标题',
         customPageTitleHelp: '查看可用占位符',
@@ -107,17 +106,12 @@ const translations = {
         cancel: '取消',
         confirm: '确认',
         resetSettings: '重置所有设置',
-        versionInfo: '2048 v{version} | by TheFurina',
-        github: 'Github',
         footer: '滑动之间 数字新生',
         customTheme: '自定义主题',
         save: '保存',
         reset: '重置',
         language: '语言',
         auto: '跟随浏览器',
-        chinese: '中文',
-        english: 'English',
-        japanese: '日本語',
         confirmReset: '确定要重置所有设置吗？',
         confirmRestart: '重新开始将重置当前游戏进度，确定要继续吗？',
         confirmModeSwitch: '切换到{mode}将重置当前游戏进度，确定要继续吗？',
@@ -140,7 +134,6 @@ const translations = {
         moveAnimation: '滑块移动动画',
         mergeAnimation: '滑块合并动画',
         loading: '加载中...',
-        moduleLoading: '正在加载资源...',
         loadingFailed: '资源加载失败',
         loadingFailedDetail: '请检查网络连接后刷新页面',
         moduleLoaderFailedDetail: '模块加载器加载失败，请检查网络连接后刷新页面',
@@ -158,7 +151,6 @@ const translations = {
     },
     en: {
         ...buildTileKeys('en'),
-        gameTitle: '2048',
         pageTitle: '2048 Game',
         customPageTitle: 'Page Title',
         customPageTitleHelp: 'View available placeholders',
@@ -244,17 +236,12 @@ const translations = {
         cancel: 'Cancel',
         confirm: 'Confirm',
         resetSettings: 'Reset All Settings',
-        versionInfo: '2048 v{version} | by TheFurina',
-        github: 'Github',
         footer: 'Numbers reborn with each swipe',
         customTheme: 'Custom Theme',
         save: 'Save',
         reset: 'Reset',
         language: 'Language',
         auto: 'Follow Browser',
-        chinese: '中文',
-        english: 'English',
-        japanese: '日本語',
         confirmReset: 'Are you sure you want to reset all settings?',
         confirmRestart: 'Restarting will reset your current game progress. Are you sure you want to continue?',
         confirmModeSwitch: 'Switching to {mode} will reset your current game progress. Are you sure you want to continue?',
@@ -277,7 +264,6 @@ const translations = {
         moveAnimation: 'Tile Move Animation',
         mergeAnimation: 'Tile Merge Animation',
         loading: 'Loading...',
-        moduleLoading: 'Loading resources...',
         loadingFailed: 'Failed to load resources',
         loadingFailedDetail: 'Check your network connection and refresh the page',
         moduleLoaderFailedDetail: 'The module loader failed to load. Check your network and refresh the page',
@@ -295,7 +281,6 @@ const translations = {
     },
     ja: {
         ...buildTileKeys('ja'),
-        gameTitle: '2048',
         pageTitle: '2048 ゲーム',
         customPageTitle: 'ページタイトル',
         customPageTitleHelp: '使用可能なプレースホルダーを表示',
@@ -381,17 +366,12 @@ const translations = {
         cancel: 'キャンセル',
         confirm: '確認',
         resetSettings: 'すべての設定をリセット',
-        versionInfo: '2048 v{version} | by TheFurina',
-        github: 'Github',
         footer: 'スワイプのたびに数字が生まれ変わる',
         customTheme: 'カスタムテーマ',
         save: '保存',
         reset: 'リセット',
         language: '言語',
         auto: 'ブラウザに従う',
-        chinese: '中文',
-        english: 'English',
-        japanese: '日本語',
         confirmReset: 'すべての設定をリセットしますか？',
         confirmRestart: '最初からやり直すと現在のゲームの進行状況がリセットされます。続行しますか？',
         confirmModeSwitch: '{mode}に切り替えると現在のゲームの進行状況がリセットされます。続行しますか？',
@@ -414,7 +394,6 @@ const translations = {
         moveAnimation: 'タイル移動アニメーション',
         mergeAnimation: 'タイルマージアニメーション',
         loading: '読み込み中...',
-        moduleLoading: 'リソースを読み込んでいます...',
         loadingFailed: 'リソースの読み込みに失敗しました',
         loadingFailedDetail: 'ネットワーク接続を確認してページを更新してください',
         moduleLoaderFailedDetail: 'モジュールローダーの読み込みに失敗しました。ネットワーク接続を確認してページを更新してください',
@@ -733,8 +712,6 @@ const MODULE_TRANSLATIONS = {
             aiBestMoveOnlyHint: '自动操作时跳过详细分析，响应更快',
             aiAllowUndo: '允许推荐撤销',
             aiAllowUndoHint: 'AI 可以推荐撤销上一步来挽回失误',
-            aiApiBaseUrl: 'API Base URL',
-            aiApiKey: 'API Key',
             aiApiModel: '模型',
             aiApiSaved: '已保存',
             aiApiSettingsSaveFailed: 'API设置保存失败！',
@@ -749,7 +726,6 @@ const MODULE_TRANSLATIONS = {
             aiApiParseError: 'AI响应解析失败',
             aiApiNetworkError: '网络错误',
             aiApiModuleMissing: 'AI API模块未找到，请确保 features/ai-api.js 文件存在。',
-            aiApiLoading: '加载中...',
             aiApiModelsFailed: '无法获取模型列表',
             aiApiCheck: '检查可用性',
             aiApiChecking: '检查中...',
@@ -797,8 +773,6 @@ const MODULE_TRANSLATIONS = {
             aiBestMoveOnlyHint: 'Skip detailed analysis during auto play for faster responses',
             aiAllowUndo: 'Allow undo recommendation',
             aiAllowUndoHint: 'AI may recommend undoing the last move to recover from a mistake',
-            aiApiBaseUrl: 'API Base URL',
-            aiApiKey: 'API Key',
             aiApiModel: 'Model',
             aiApiSaved: 'Saved',
             aiApiSettingsSaveFailed: 'Failed to save API settings!',
@@ -813,7 +787,6 @@ const MODULE_TRANSLATIONS = {
             aiApiParseError: 'AI response parse error',
             aiApiNetworkError: 'Network error',
             aiApiModuleMissing: 'AI API module not found. Please ensure features/ai-api.js file exists.',
-            aiApiLoading: 'Loading...',
             aiApiModelsFailed: 'Failed to fetch models',
             aiApiCheck: 'Check Availability',
             aiApiChecking: 'Checking...',
@@ -861,8 +834,6 @@ const MODULE_TRANSLATIONS = {
             aiBestMoveOnlyHint: '自動操作時に詳細分析をスキップして応答を高速化',
             aiAllowUndo: '元に戻す推奨を許可',
             aiAllowUndoHint: 'AIがミスを挽回するために直前の手を元に戻すことを推奨できます',
-            aiApiBaseUrl: 'API Base URL',
-            aiApiKey: 'API Key',
             aiApiModel: 'モデル',
             aiApiSaved: '保存済み',
             aiApiSettingsSaveFailed: 'API設定の保存に失敗しました！',
@@ -877,7 +848,6 @@ const MODULE_TRANSLATIONS = {
             aiApiParseError: 'AIレスポンスの解析エラー',
             aiApiNetworkError: 'ネットワークエラー',
             aiApiModuleMissing: 'AI APIモジュールが見つかりません。features/ai-api.js ファイルが存在することを確認してください。',
-            aiApiLoading: '読み込み中...',
             aiApiModelsFailed: 'モデルリストの取得に失敗しました',
             aiApiCheck: '可用性を確認',
             aiApiChecking: '確認中...',
@@ -1479,9 +1449,6 @@ function updateDynamicContent() {
         if (elements.toggleText) {
             elements.toggleText.textContent = elements.controlsContainer.classList.contains('collapsed') ? t('expandControls') : t('toggleControls');
         }
-        if (elements.versionInfo) {
-            elements.versionInfo.textContent = t('versionInfo', { version: gameVersion });
-        }
         if (elements.dataTextarea) {
             elements.dataTextarea.placeholder = t('dataTextareaPlaceholder');
         }
@@ -1516,9 +1483,9 @@ function updateLanguageSelector() {
     });
     const langMeta = {
         auto: { text: t('auto'), emoji: '', icon: 'fa-solid fa-globe' },
-        zh: { text: t('chinese'), emoji: '🇨🇳', icon: '' },
-        en: { text: t('english'), emoji: '🇺🇸', icon: '' },
-        ja: { text: t('japanese'), emoji: '🇯🇵', icon: '' }
+        zh: { text: '中文', emoji: '🇨🇳', icon: '' },
+        en: { text: 'English', emoji: '🇺🇸', icon: '' },
+        ja: { text: '日本語', emoji: '🇯🇵', icon: '' }
     };
     const currentMeta = langMeta[currentLanguage] || langMeta.auto;
     const currentLangText = currentMeta.text;
@@ -1636,18 +1603,17 @@ function setupLanguageSelector() {
     customSelect.dataset.i18nSelect = 'true';
     const languages = [
         { value: 'auto', text: t('auto'), icon: 'fa-solid fa-globe' },
-        { value: 'zh', text: t('chinese'), emoji: '🇨🇳' },
-        { value: 'en', text: t('english'), emoji: '🇺🇸' },
-        { value: 'ja', text: t('japanese'), emoji: '🇯🇵' }
+        { value: 'zh', text: '中文', emoji: '🇨🇳' },
+        { value: 'en', text: 'English', emoji: '🇺🇸' },
+        { value: 'ja', text: '日本語', emoji: '🇯🇵' }
     ];
-    const langTextKey = { auto: 'auto', zh: 'chinese', en: 'english', ja: 'japanese' };
+    const langTextMap = { auto: t('auto'), zh: '中文', en: 'English', ja: '日本語' };
     const nativeSelect = document.createElement('select');
     nativeSelect.id = 'language-select';
     nativeSelect.style.display = 'none';
     languages.forEach(lang => {
         const option = document.createElement('option');
         option.value = lang.value;
-        option.setAttribute('data-i18n', langTextKey[lang.value]);
         option.textContent = lang.text;
         nativeSelect.appendChild(option);
     });
@@ -1656,7 +1622,7 @@ function setupLanguageSelector() {
         const value = this.value;
         if (!setLang(value)) return;
         const picked = languages.find(lang => lang.value === value);
-        updateDecoratedText(selectedText, picked && picked.emoji ? picked.emoji : '', picked && picked.icon ? picked.icon : '', t(langTextKey[value] || 'auto'));
+        updateDecoratedText(selectedText, picked && picked.emoji ? picked.emoji : '', picked && picked.icon ? picked.icon : '', langTextMap[value] || t('auto'));
         languages.forEach(l => {
             const langItem = selectItems.querySelector(`[data-value="${l.value}"]`);
             if (langItem) langItem.classList.toggle('selected', l.value === value);
@@ -1667,7 +1633,7 @@ function setupLanguageSelector() {
     selectSelected.className = 'select-selected flex items-center justify-between px-3 py-2 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-white rounded-md border border-gray-300 dark:border-gray-600 cursor-pointer transition-all duration-200 hover:border-primary/50';
     selectSelected.setAttribute('aria-labelledby', 'language-label');
     const selectedText = document.createElement('span');
-    const currentLangText = t(langTextKey[currentLanguage] || 'auto');
+    const currentLangText = langTextMap[currentLanguage] || t('auto');
     const autoOption = languages.find(lang => lang.value === 'auto');
     if (currentLanguage === 'auto' && autoOption) {
         selectedText.innerHTML = `<i class="${autoOption.icon}"></i> ${currentLangText}`;
@@ -1702,13 +1668,13 @@ function setupLanguageSelector() {
             e.stopPropagation();
             setLang(lang.value);
             nativeSelect.value = lang.value;
-            const newLangText = t(langTextKey[lang.value] || 'auto');
+            const newLangText = langTextMap[lang.value] || t('auto');
             updateDecoratedText(selectedText, lang.emoji || '', lang.icon || '', newLangText);
             languages.forEach(l => {
                 const langItem = selectItems.querySelector(`[data-value="${l.value}"]`);
                 if (langItem) {
                     langItem.classList.toggle('selected', l.value === currentLanguage);
-                    const updatedText = t(langTextKey[l.value] || 'auto');
+                    const updatedText = langTextMap[l.value] || t('auto');
                     updateDecoratedText(langItem, l.emoji || '', l.icon ? l.icon + ' mr-1' : '', updatedText);
                 }
             });
@@ -1797,7 +1763,6 @@ function setBySelector(selector, key, preferSpan = false) {
 }
 const i18nConfig = {
     simpleIds: [
-        ['game-title', 'gameTitle'],
         ['settings-modal-title', 'settings'],
         ['data-transfer-modal-title', 'dataTransfer'],
         ['custom-grid-modal-title', 'customGrid'],

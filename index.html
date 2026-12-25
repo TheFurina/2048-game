@@ -354,6 +354,24 @@
         } catch (e) {}
     </script>
     <script>
+        try {
+            (function () {
+                var loadingTexts = { zh: '加载中...', en: 'Loading...', ja: '読み込み中...' };
+                var lang = localStorage.getItem('2048-setting-language');
+                if (lang === null) {
+                    lang = localStorage.getItem('2048-language');
+                }
+                if (!lang || lang === 'auto') {
+                    var browserLang = (navigator.language || navigator.userLanguage || '').split('-')[0];
+                    lang = loadingTexts[browserLang] ? browserLang : 'zh';
+                }
+                var loadingText = loadingTexts[lang] || loadingTexts.zh;
+                var el = document.querySelector('#loading-screen [data-i18n="loading"]');
+                if (el) el.textContent = loadingText;
+            })();
+        } catch (e) {}
+    </script>
+    <script>
         (function () {
             if (typeof window.__resolveLoadingTheme !== 'function') {
                 window.__resolveLoadingTheme = function () {
@@ -504,7 +522,7 @@
     <main class="max-w-md w-full mx-auto">
         <header id="game-header" class="flex flex-col md:flex-row justify-between items-center mb-6">
             <div>
-                <h1 id="game-title" class="text-[clamp(2.5rem,5vw,3.5rem)] font-bold text-secondary dark:text-dark-text mb-1 tracking-tight"></h1>
+                <h1 id="game-title" class="text-[clamp(2.5rem,5vw,3.5rem)] font-bold text-secondary dark:text-dark-text mb-1 tracking-tight">2048</h1>
                 <p class="text-[clamp(1rem,2vw,1.2rem)] text-secondary/80 dark:text-dark-muted"></p>
             </div>
             <div class="flex gap-2 mt-4 md:mt-0">
@@ -712,7 +730,7 @@
                         <i class="fa-solid fa-rotate-right mr-1"></i><span></span>
                     </button>
                     <div class="flex justify-end">
-                        <a href="https://github.com/TheFurina/2048-game" class="text-primary hover:underline flex items-center gap-1 text-xs" target="_blank"><i class="fa-brands fa-github"></i> <span data-i18n="github"></span></a>
+                        <a href="https://github.com/TheFurina/2048-game" class="text-primary hover:underline flex items-center gap-1 text-xs" target="_blank"><i class="fa-brands fa-github"></i> <span>GitHub</span></a>
                     </div>
                 </div>
                 </div>
@@ -2042,6 +2060,7 @@
         function saveGameState() {
             try {
                 const gameStateToSave = {
+                    formatVersion: 1,
                     grid: gameState.grid,
                     gridSize: gameState.gridSize,
                     gridRows: gameState.gridRows,
@@ -2795,25 +2814,44 @@
             return state.grid.every(row => Array.isArray(row) && row.length === cols);
         }
         function readSavedGameState(raw) {
+            let stored;
             if (window.StorageSchema && typeof window.StorageSchema.read === 'function') {
-                return window.StorageSchema.read('2048-game-state');
-            }
-            try {
-                const data = JSON.parse(raw);
-                if (!data || typeof data !== 'object' || Array.isArray(data)) {
-                    return { ok: false, reason: 'shape', data: null };
+                stored = window.StorageSchema.read('2048-game-state');
+            } else {
+                try {
+                    const data = JSON.parse(raw);
+                    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+                        return { ok: false, reason: 'shape', data: null };
+                    }
+                    stored = { ok: true, data: data };
+                } catch (e) {
+                    return { ok: false, reason: 'parse', data: null, error: e };
                 }
-                return { ok: true, legacy: true, data: data };
-            } catch (e) {
-                return { ok: false, reason: 'parse', data: null, error: e };
             }
+            if (!stored.ok) return stored;
+            const version = stored.data.formatVersion;
+            if (version === undefined) return stored;
+            const versionNumber = Number(version);
+            if (!Number.isFinite(versionNumber) || versionNumber < 1) {
+                return { ok: false, reason: 'version', data: null };
+            }
+            if (versionNumber > 1) {
+                return { ok: false, reason: 'future', version: versionNumber, data: null };
+            }
+            return stored;
         }
         function handleCorruptedSave(reason, version) {
             try {
                 localStorage.removeItem('2048-game-state');
             } catch (e) {}
-            if (window.StorageSchema && typeof window.StorageSchema.notifySaveCorrupted === 'function') {
-                window.StorageSchema.notifySaveCorrupted(reason, version);
+            if (reason === 'future') {
+                try {
+                    window.alert(i18n.t('storageCorruptedTitle') + '\n\n' + i18n.t('storageVersionUnsupported', {
+                        version: version || '?'
+                    }));
+                } catch (e) {}
+            } else if (window.StorageSchema && typeof window.StorageSchema.notifySaveCorrupted === 'function') {
+                window.StorageSchema.notifySaveCorrupted();
             }
             initGame(false, 4, 4);
         }
@@ -2855,9 +2893,6 @@
                             showGameMessage("gameOver", "gameOverText");
                         } else if (gameState.gameWon && !gameState.isEndlessMode) {
                             showGameMessage("gameWon", "gameWonText");
-                        }
-                        if (stored.legacy) {
-                            saveGameState();
                         }
                     } catch (e) {
                         console.error("Failed to load saved game state:", e);
@@ -2918,7 +2953,7 @@
                 console.log('2048 v' + gameVersion);
                 const versionInfo = document.getElementById('version-info');
                 if (versionInfo) {
-                    versionInfo.textContent = i18n.t('versionInfo', { version: gameVersion });
+                    versionInfo.textContent = '2048 v' + gameVersion + ' | by TheFurina';
                 }
                 if (document.readyState === 'loading') {
                     document.addEventListener('DOMContentLoaded', startGame);
