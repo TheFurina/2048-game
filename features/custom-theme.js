@@ -420,6 +420,9 @@ function generateThemeCSS(values, selector = 'body.bg-bg') {
     const scrollbarThumb = `${values.scrollbarColor}${opacityToHex(values.scrollbarColorOpacity)}`;
     css += `${rootSelector}::-webkit-scrollbar-track, ${selector}::-webkit-scrollbar-track, ${selector} ::-webkit-scrollbar-track { background: ${scrollbarTrack} !important; }\n`;
     css += `${rootSelector}::-webkit-scrollbar-thumb, ${selector}::-webkit-scrollbar-thumb, ${selector} ::-webkit-scrollbar-thumb { background: ${scrollbarThumb} !important; }\n`;
+    const modalScrollbarBase = `${selector} [role="dialog"] > div:not(:where(#plugin-drop-overlay))`;
+    css += `${modalScrollbarBase}::-webkit-scrollbar-thumb, ${modalScrollbarBase} > [class*="overflow-y-auto"]::-webkit-scrollbar-thumb { background-color: ${scrollbarThumb} !important; }\n`;
+    css += `${modalScrollbarBase}::-webkit-scrollbar-thumb:hover, ${modalScrollbarBase} > [class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover { background-color: ${scrollbarThumb} !important; }\n`;
     return css;
 }
 function opacityToHex(opacity) {
