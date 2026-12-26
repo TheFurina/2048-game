@@ -551,7 +551,7 @@ body.modal-scroll-lock {
     }
     .dark [role="dialog"] > div:not(:where(#plugin-drop-overlay)),
     .dark [role="dialog"] > div:not(:where(#plugin-drop-overlay)) > [class*="overflow-y-auto"] {
-        scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+        scrollbar-color: #666666 transparent;
     }
 }
 [role="dialog"] > div:not(:where(#plugin-drop-overlay)) {
@@ -599,13 +599,17 @@ body.modal-scroll-lock {
 [role="dialog"][data-modal-divider="none"] .modal-header {
     border-bottom: none;
 }
+.dark [role="dialog"] > div:not(:where(#plugin-drop-overlay)),
+.dark [role="dialog"] > div:not(:where(#plugin-drop-overlay)) > [class*="overflow-y-auto"] {
+    color-scheme: dark;
+}
 .dark [role="dialog"] > div:not(:where(#plugin-drop-overlay))::-webkit-scrollbar-thumb,
 .dark [role="dialog"] > div:not(:where(#plugin-drop-overlay)) > [class*="overflow-y-auto"]::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.22);
+    background-color: #666666;
 }
 .dark [role="dialog"] > div:not(:where(#plugin-drop-overlay))::-webkit-scrollbar-thumb:hover,
 .dark [role="dialog"] > div:not(:where(#plugin-drop-overlay)) > [class*="overflow-y-auto"]::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(255, 255, 255, 0.38);
+    background-color: #888888;
 }
 .dark .setting-label {
         color: #e0e0e0;
